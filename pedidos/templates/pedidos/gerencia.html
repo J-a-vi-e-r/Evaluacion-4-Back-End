@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% load moneda %}
+
+{% block title %}Panel de gerencia | Restaurante{% endblock %}
+{% block content_width %}{% endblock %}
+{% block main_classes %}container flex-grow-1 py-4 py-md-5{% endblock %}
+
+{% block content %}
+<div class="catalog-theme">
+    <header class="mb-4">
+        <p class="card-kicker catalog-accent mb-2">Administración</p>
+        <h1 class="h2 mb-2">Panel de gerencia</h1>
+        <p class="text-body-secondary mb-3">Administra el menú compartido y las cuentas del equipo.</p>
+        <nav class="d-flex flex-wrap gap-2" aria-label="Secciones de gerencia">
+            <a class="btn btn-light border" href="#productos">Productos</a>
+            <a class="btn btn-light border" href="#combos">Combos</a>
+            <a class="btn btn-light border" href="#empleados">Empleados</a>
+        </nav>
+    </header>
+    {% for message in messages %}<div class="alert alert-success" role="status">{{ message }}</div>{% endfor %}
+    <section id="productos" class="card bg-white rounded-4 shadow-sm border-0 mb-4" aria-labelledby="productos-title">
+        <div class="card-body p-4 p-md-5">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                <div><h2 id="productos-title" class="h4 mb-1">Productos</h2><p class="text-body-secondary small mb-0">Platos y bebidas del menú.</p></div>
+                <a class="btn btn-primary" href="{% url 'producto_crear' %}">Agregar producto</a>
+            </div>
+            <div class="row g-3">
+                {% for producto in productos %}
+                    <div class="col-12 col-md-6 col-xl-4">
+                        <article class="border rounded-4 p-3 h-100 d-flex flex-column">
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                <span class="badge text-bg-light border">{{ producto.get_categoria_display }}</span>
+                                {% if producto.disponible %}<span class="badge catalog-tag">Disponible</span>{% else %}<span class="badge text-bg-secondary">No disponible</span>{% endif %}
+                            </div>
+                            <h3 class="h5 text-break">{{ producto.nombre }}</h3>
+                            <p class="catalog-price fs-5 fw-semibold">{{ producto.precio|clp }}</p>
+                            <div class="d-flex flex-wrap gap-2 mt-auto">
+                                <a class="btn btn-outline-secondary btn-sm" href="{% url 'producto_editar' producto.pk %}">Editar</a>
+                                <form method="post" action="{% url 'producto_disponibilidad' producto.pk %}">
+                                    {% csrf_token %}<button class="btn btn-outline-secondary btn-sm" type="submit">{% if producto.disponible %}Desactivar{% else %}Activar{% endif %}</button>
+                                </form>
+                            </div>
+                        </article>
+                    </div>
+                {% empty %}<p class="text-body-secondary mb-0">Aún no hay productos. Agrega el primero para publicarlo en el menú.</p>{% endfor %}
+            </div>
+        </div>
+    </section>
+    <section id="combos" class="card bg-white rounded-4 shadow-sm border-0 mb-4" aria-labelledby="combos-title">
+        <div class="card-body p-4 p-md-5">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                <div><h2 id="combos-title" class="h4 mb-1">Combos</h2><p class="text-body-secondary small mb-0">Ofertas de precio fijo. Solo aparecen si todos sus productos están disponibles.</p></div>
+                <a class="btn btn-primary" href="{% url 'combo_crear' %}">Agregar combo</a>
+            </div>
+            <div class="row g-3">
+                {% for combo in combos %}
+                    <div class="col-12 col-md-6 col-xl-4">
+                        <article class="border rounded-4 p-3 h-100 d-flex flex-column">
+                            <div class="mb-3">{% if combo.disponible %}<span class="badge catalog-tag">Activo</span>{% else %}<span class="badge text-bg-secondary">Inactivo</span>{% endif %}</div>
+                            <h3 class="h5 text-break">{{ combo.nombre }}</h3>
+                            <p class="catalog-price fs-5 fw-semibold mb-1">{{ combo.precio|clp }}</p>
+                            <p class="small text-body-secondary">Precio total del combo</p>
+                            <ul class="small ps-3">{% for detalle in combo.detalles.all %}<li>{{ detalle.cantidad }} × {{ detalle.producto.nombre }}{% if not detalle.producto.disponible %} <span class="text-body-secondary">(no disponible)</span>{% endif %}</li>{% endfor %}</ul>
+                            <div class="d-flex flex-wrap gap-2 mt-auto">
+                                <a class="btn btn-outline-secondary btn-sm" href="{% url 'combo_editar' combo.pk %}">Editar</a>
+                                <form method="post" action="{% url 'combo_disponibilidad' combo.pk %}">
+                                    {% csrf_token %}<button class="btn btn-outline-secondary btn-sm" type="submit">{% if combo.disponible %}Desactivar{% else %}Activar{% endif %}</button>
+                                </form>
+                            </div>
+                        </article>
+                    </div>
+                {% empty %}<p class="text-body-secondary mb-0">Aún no hay combos.</p>{% endfor %}
+            </div>
+        </div>
+    </section>
+    <section id="empleados" class="card bg-white rounded-4 shadow-sm border-0" aria-labelledby="empleados-title">
+        <div class="card-body p-4 p-md-5">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                <div><h2 id="empleados-title" class="h4 mb-1">Empleados</h2><p class="text-body-secondary small mb-0">Cuentas de Caja y Cocina.</p></div>
+                <a class="btn btn-primary" href="{% url 'empleado_crear' %}">Crear empleado</a>
+            </div>
+            <div class="row g-3">
+                {% for empleado in empleados %}
+                    <div class="col-12 col-md-6 col-xl-4">
+                        <article class="border rounded-4 p-3 h-100">
+                            <h3 class="h6 text-break">{{ empleado.username }}</h3>
+                            <p class="small text-body-secondary mb-1">{{ empleado.get_full_name|default:'Nombre sin completar' }}</p>
+                            <p class="small text-body-secondary text-break mb-3">{{ empleado.email|default:'Correo sin completar' }}</p>
+                            {% for grupo in empleado.groups.all %}{% if grupo.name == 'Caja' or grupo.name == 'Cocina' %}<span class="badge catalog-tag me-1">{{ grupo.name }}</span>{% endif %}{% endfor %}
+                        </article>
+                    </div>
+                {% empty %}<p class="text-body-secondary mb-0">Aún no hay empleados.</p>{% endfor %}
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

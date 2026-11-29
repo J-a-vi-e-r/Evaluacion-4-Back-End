@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% load moneda %}
+
+{% block title %}Menú | Restaurante{% endblock %}
+{% block content_width %}{% endblock %}
+{% block navbar %}{% include 'pedidos/partials/navbar_publica.html' %}{% endblock %}
+{% block main_classes %}container public-content flex-grow-1 d-flex justify-content-center pb-4 pb-md-5{% endblock %}
+
+{% block content %}
+<div class="catalog-theme">
+    <header class="text-center mb-4 mb-md-5">
+        <h1 class="h2 mb-0">Menú</h1>
+    </header>
+    {% if hay_catalogo %}
+        {% if platos %}
+            <section class="mb-5" aria-labelledby="platos-title">
+                <h2 id="platos-title" class="h4 catalog-accent mb-3">Platos</h2>
+                <div class="row g-3">{% for producto in platos %}{% include 'pedidos/partials/producto_menu.html' %}{% endfor %}</div>
+            </section>
+        {% endif %}
+        {% if bebidas %}
+            <section class="mb-5" aria-labelledby="bebidas-title">
+                <h2 id="bebidas-title" class="h4 catalog-accent mb-3">Bebidas</h2>
+                <div class="row g-3">{% for producto in bebidas %}{% include 'pedidos/partials/producto_menu.html' %}{% endfor %}</div>
+            </section>
+        {% endif %}
+        {% if combos %}
+            <section class="mb-4" aria-labelledby="combos-title">
+                <h2 id="combos-title" class="h4 catalog-accent mb-3">Combos</h2>
+                <div class="row g-3">
+                    {% for combo in combos %}
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <article class="card bg-white border-0 rounded-4 shadow-sm h-100">
+                                <div class="card-body p-4">
+                                    <span class="badge catalog-tag mb-3">Oferta de precio fijo</span>
+                                    <h3 class="h5 text-break">{{ combo.nombre }}</h3>
+                                    <p class="catalog-price fs-4 fw-semibold mb-3">{{ combo.precio|clp }}</p>
+                                    <ul class="small mb-0 ps-3">{% for detalle in combo.detalles.all %}<li>{{ detalle.cantidad }} × {{ detalle.producto.nombre }}</li>{% endfor %}</ul>
+                                </div>
+                            </article>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+    {% else %}
+    <section class="card bg-white border-0 rounded-4 shadow-sm mx-auto profile-container" aria-label="Disponibilidad del menú">
+        <div class="card-body p-4 p-sm-5 text-center">
+            <p class="text-body-secondary mb-0">El menú aún no está disponible</p>
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

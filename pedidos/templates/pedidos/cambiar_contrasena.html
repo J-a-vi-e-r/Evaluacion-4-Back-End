@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}Cambiar contraseña | Restaurante{% endblock %}
+{% block content_width %}profile-container{% endblock %}
+
+{% block content %}
+    <section class="card bg-white border-0 rounded-4 shadow-sm" aria-labelledby="page-title">
+        <div class="card-body p-4 p-sm-5">
+            <p class="card-kicker text-body-secondary mb-3">Tu cuenta</p>
+            <h1 id="page-title" class="h3 mb-2">Cambiar contraseña</h1>
+            <p class="text-body-secondary mb-4">Ingresa tu contraseña actual y elige una nueva.</p>
+            <form method="post" action="{% url 'cambiar_contrasena' %}">
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger" role="alert">
+                        {% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}
+                    </div>
+                {% endif %}
+                {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-medium" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}
+                            <div class="form-text">{{ field.help_text }}</div>
+                        {% endif %}
+                        {% if field.errors %}
+                            <div class="text-danger small mt-2" role="alert">
+                                {% for error in field.errors %}<p class="mb-0">{{ error }}</p>{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                <div class="border-top mt-4 pt-4 d-flex flex-wrap gap-2">
+                    <button class="btn btn-primary" type="submit">Guardar cambios</button>
+                    <a class="btn btn-outline-secondary" href="{% url 'perfil' %}">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </section>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ titulo }} | Gerencia{% endblock %}
+{% block content_width %}management-form-container{% endblock %}
+{% block main_classes %}container flex-grow-1 d-flex justify-content-center align-items-start py-4 py-md-5{% endblock %}
+
+{% block content %}
+<section class="catalog-theme card bg-white border-0 rounded-4 shadow-sm" aria-labelledby="page-title">
+    <div class="card-body p-4 p-md-5">
+        <p class="card-kicker catalog-accent mb-2">Gerencia</p>
+        <h1 id="page-title" class="h3 mb-4">{{ titulo }}</h1>
+        <form method="post">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            {% for field in form %}{% include 'pedidos/partials/campo_formulario.html' %}{% endfor %}
+            {% if detalles %}
+                <fieldset class="border-top mt-4 pt-4">
+                    <legend class="h5">Productos incluidos</legend>
+                    <p class="text-body-secondary small">Agrega al menos un producto. Las cantidades deben ser enteros positivos.</p>
+                    {{ detalles.management_form }}
+                    {% if detalles.non_form_errors %}<div class="alert alert-danger" role="alert">{{ detalles.non_form_errors }}</div>{% endif %}
+                    <div id="combo-lines">{% for detalle in detalles %}{% include 'pedidos/partials/detalle_combo.html' %}{% endfor %}</div>
+                    <button class="btn btn-outline-secondary" type="button" id="add-combo-line">Agregar producto al combo</button>
+                    <template id="combo-empty-form">{% include 'pedidos/partials/detalle_combo.html' with detalle=detalles.empty_form %}</template>
+                </fieldset>
+            {% endif %}
+            <div class="border-top mt-4 pt-4 d-flex flex-wrap gap-2">
+                <button class="btn btn-primary" type="submit">Guardar cambios</button>
+                <a class="btn btn-outline-secondary" href="{{ cancelar_url }}">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% if detalles %}<script src="{% static 'pedidos/js/combos.js' %}" defer></script>{% endif %}
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Estado de pedidos | Restaurante{% endblock %}
+{% block content_width %}{% endblock %}
+{% block navbar %}{% include 'pedidos/partials/navbar_publica.html' %}{% endblock %}
+{% block main_classes %}container public-content flex-grow-1 d-flex justify-content-center pb-4 pb-md-5{% endblock %}
+
+{% block content %}
+    <header class="text-center mb-4 mb-md-5">
+        <h1 class="h2 mb-0">Estado de pedidos</h1>
+    </header>
+    <div class="row g-4">
+        <div class="col-12 col-md-6">
+            <section class="card bg-white border-0 rounded-4 shadow-sm h-100" aria-labelledby="en-preparacion">
+                <div class="card-body p-4 p-sm-5">
+                    <h2 id="en-preparacion" class="h5 mb-3">En preparación</h2>
+                    <div class="d-grid gap-3">
+                        {% for pedido in pedidos_en_preparacion %}
+                            <article class="border rounded-4 p-3 d-flex flex-wrap align-items-center justify-content-between gap-2" aria-label="Pedido #{{ pedido.pk|stringformat:'04d' }}">
+                                <div>
+                                    <h3 class="h4 mb-1">#{{ pedido.pk|stringformat:'04d' }}</h3>
+                                    <p class="small text-body-secondary mb-0">{{ pedido.get_estado_display }}</p>
+                                </div>
+                                <time class="small text-body-secondary" datetime="{{ pedido.creado_en|date:'c' }}">{{ pedido.creado_en|date:'H:i' }}</time>
+                            </article>
+                        {% empty %}<p class="text-body-secondary mb-0">No hay pedidos en preparación</p>{% endfor %}
+                    </div>
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-md-6">
+            <section class="card bg-white border-0 rounded-4 shadow-sm h-100" aria-labelledby="listos-para-retirar">
+                <div class="card-body p-4 p-sm-5">
+                    <h2 id="listos-para-retirar" class="h5 mb-3">Listos para retirar</h2>
+                    <div class="d-grid gap-3">
+                        {% for pedido in pedidos_listos %}
+                            <article class="border border-success-subtle bg-success-subtle rounded-4 p-3 d-flex flex-wrap align-items-center justify-content-between gap-2" aria-label="Pedido #{{ pedido.pk|stringformat:'04d' }}">
+                                <div>
+                                    <h3 class="h4 mb-1">#{{ pedido.pk|stringformat:'04d' }}</h3>
+                                    <p class="small text-success-emphasis mb-0">{% if pedido.listo_en %}<time datetime="{{ pedido.listo_en|date:'c' }}">Listo desde las {{ pedido.listo_en|date:'H:i' }}</time>{% else %}Listo para retirar{% endif %}</p>
+                                </div>
+                            </article>
+                        {% empty %}<p class="text-body-secondary mb-0">No hay pedidos listos para retirar</p>{% endfor %}
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+{% endblock %}

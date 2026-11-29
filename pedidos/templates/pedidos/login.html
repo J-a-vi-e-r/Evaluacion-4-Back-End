@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if user.is_authenticated %}Sesión iniciada{% else %}Iniciar sesión{% endif %} | Restaurante{% endblock %}
+
+{% block content %}
+    <section class="card bg-white border-0 rounded-4 shadow-sm" aria-labelledby="page-title">
+        <div class="card-body p-4 p-sm-5">
+            {% if user.is_authenticated %}
+                <h1 id="page-title" class="h3 mb-3">Sesión iniciada</h1>
+                <p class="fw-medium text-break mb-0">Usuario: {{ user.username }}</p>
+            {% else %}
+                <p class="card-kicker text-body-secondary mb-3">Restaurante</p>
+                <h1 id="page-title" class="h3 mb-2">Iniciar sesión</h1>
+                <p class="text-body-secondary mb-4">Ingresa con tu cuenta para continuar.</p>
+                <form method="post" action="{% url 'login' %}">
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger small" role="alert">
+                            {% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}
+                        </div>
+                    {% endif %}
+                    <div class="mb-3">
+                        <label class="form-label fw-medium" for="{{ form.username.id_for_label }}">Usuario</label>
+                        <input class="form-control form-control-lg{% if form.username.errors %} is-invalid{% endif %}"
+                                type="text" name="{{ form.username.html_name }}" id="{{ form.username.id_for_label }}"
+                                value="{{ form.username.value|default_if_none:'' }}"
+                                {% if form.username.field.max_length %}maxlength="{{ form.username.field.max_length }}"{% endif %}
+                                autocomplete="username" autofocus required
+                                {% if form.username.errors %}aria-invalid="true" aria-describedby="username-errors"{% endif %}>
+                        {% if form.username.errors %}
+                            <div id="username-errors" class="invalid-feedback">
+                                {% for error in form.username.errors %}<p class="mb-0">{{ error }}</p>{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-medium" for="{{ form.password.id_for_label }}">Contraseña</label>
+                        <input class="form-control form-control-lg{% if form.password.errors %} is-invalid{% endif %}"
+                                type="password" name="{{ form.password.html_name }}" id="{{ form.password.id_for_label }}"
+                                autocomplete="current-password" required
+                                {% if form.password.errors %}aria-invalid="true" aria-describedby="password-errors"{% endif %}>
+                        {% if form.password.errors %}
+                            <div id="password-errors" class="invalid-feedback">
+                                {% for error in form.password.errors %}<p class="mb-0">{{ error }}</p>{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <input type="hidden" name="next" value="{{ next }}">
+                    <button type="submit" class="btn btn-primary w-100 py-2">Entrar</button>
+                </form>
+                <a class="btn btn-outline-secondary w-100 py-2 mt-3" href="{% url 'menu' %}">Entrar como invitado</a>
+            {% endif %}
+        </div>
+    </section>
+    {% if user.is_authenticated %}
+        {% for grupo in user.groups.all %}
+            {% if grupo.name == 'Cocina' %}
+                <section class="card bg-white border-0 rounded-4 shadow-sm mt-4" aria-labelledby="cocina-title">
+                    <div class="card-body p-4 p-sm-5">
+                        <h2 id="cocina-title" class="h4 mb-3">Panel de cocina</h2>
+                        <a class="btn btn-primary w-100 py-2" href="{% url 'cocina' %}">Ver pedidos de cocina</a>
+                    </div>
+                </section>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+{% endblock %}

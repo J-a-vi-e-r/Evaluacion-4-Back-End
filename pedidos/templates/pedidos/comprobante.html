@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% load static moneda %}
+{% block title %}Comprobante #{{ pedido.pk }} | Restaurante{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'pedidos/css/caja.css' %}">{% endblock %}
+{% block main_classes %}container flex-grow-1 py-4 py-md-5{% endblock %}
+{% block content_width %}caja-page comprobante-page{% endblock %}
+{% block content %}
+<header class="caja-encabezado">
+    <div><p class="caja-etiqueta">Pago confirmado</p><h1>Comprobante</h1><p>Pedido guardado correctamente.</p></div>
+    <span class="caja-estado">{{ pedido.get_estado_display }}</span>
+</header>
+<section class="caja-panel" aria-labelledby="pedido-numero">
+    <div class="caja-encabezado">
+        <div><h2 id="pedido-numero">Pedido #{{ pedido.pk }}</h2><p>{{ pedido.creado_en|date:"d/m/Y H:i" }}</p></div>
+        <span class="caja-ayuda">Caja: {{ pedido.cajero.username }}</span>
+    </div>
+    <div class="caja-tabla-contenedor">
+        <table class="caja-tabla">
+            <caption class="visually-hidden">Productos y precios guardados al cobrar el pedido</caption>
+            <thead><tr><th scope="col">Producto</th><th scope="col">Cantidad</th><th scope="col">Precio unitario</th><th scope="col">Subtotal</th></tr></thead>
+            <tbody>{% for detalle in pedido.detalles.all %}<tr><th scope="row">{{ detalle.nombre }}</th><td>{{ detalle.cantidad }}</td><td>{{ detalle.precio_unitario|clp }}</td><td>{{ detalle.subtotal|clp }}</td></tr>{% endfor %}</tbody>
+            <tfoot><tr><th scope="row" colspan="3">Total del pedido</th><td id="total-comprobante">{{ pedido.total|clp }}</td></tr></tfoot>
+        </table>
+    </div>
+    <div class="caja-acciones">
+        <a class="caja-enlace" href="{% url 'caja' %}">← Nuevo pedido</a>
+        <button class="caja-boton" id="imprimir-comprobante" type="button">Imprimir comprobante</button>
+    </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'pedidos/js/comprobante.js' %}" defer></script>{% endblock %}

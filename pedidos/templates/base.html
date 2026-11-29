@@ -1,0 +1,59 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Restaurante{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+    <link href="{% static 'pedidos/css/estilos.css' %}" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-body-tertiary min-vh-100 d-flex flex-column">
+    <a class="visually-hidden-focusable p-3" href="#contenido">Ir al contenido</a>
+    {% block navbar %}
+    {% if user.is_authenticated %}
+        {% with grupos=user.groups.all %}
+        <nav class="navbar bg-white border-bottom py-3" aria-label="Navegación principal">
+            <div class="container app-nav">
+                <div class="d-flex align-items-center gap-4">
+                    <a class="navbar-brand fw-semibold m-0" href="{% url 'inicio' %}">Restaurante</a>
+                    <a class="nav-link fw-medium" href="{% url 'inicio' %}"{% if request.resolver_match.url_name == 'inicio' or request.resolver_match.url_name == 'login' %} aria-current="page"{% endif %}>Inicio</a>
+                    {% for grupo in grupos %}
+                        {% if grupo.name == 'Caja' %}
+                            <a class="nav-link fw-medium" href="{% url 'caja' %}"{% if request.resolver_match.url_name == 'caja' %} aria-current="page"{% endif %}>Caja</a>
+                        {% elif grupo.name == 'Cocina' %}
+                            <a class="nav-link fw-medium" href="{% url 'cocina' %}"{% if request.resolver_match.url_name == 'cocina' %} aria-current="page"{% endif %}>Cocina</a>
+                        {% elif grupo.name == 'Gerencia' %}
+                            <a class="nav-link fw-medium" href="{% url 'gerencia' %}"{% if request.resolver_match.url_name == 'gerencia' %} aria-current="page"{% endif %}>Gerencia</a>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <div class="app-nav-actions">
+                    <div class="d-flex flex-wrap align-items-center gap-2 small">
+                        <span class="d-none d-sm-inline text-body-secondary">Rol:</span>
+                        {% for grupo in grupos %}
+                            <span class="badge rounded-pill role-badge">{{ grupo.name }}</span>
+                        {% empty %}
+                            <span class="badge rounded-pill role-badge">Sin rol asignado</span>
+                        {% endfor %}
+                    </div>
+                    <a class="nav-link fw-medium" href="{% url 'perfil' %}"{% if request.resolver_match.url_name == 'perfil' %} aria-current="page"{% endif %}>Mi perfil</a>
+                    <form method="post" action="{% url 'logout' %}" class="m-0">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Cerrar sesión</button>
+                    </form>
+                </div>
+            </div>
+        </nav>
+        {% endwith %}
+    {% endif %}
+    {% endblock %}
+    <main id="contenido" class="{% block main_classes %}container flex-grow-1 d-flex align-items-center justify-content-center py-4 py-md-5{% endblock %}">
+        <div class="w-100 {% block content_width %}auth-container{% endblock %}">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

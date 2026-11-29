@@ -1,0 +1,14 @@
+<div class="border rounded-3 p-3 mb-3 combo-line">
+    {% for hidden in detalle.hidden_fields %}{{ hidden }}{% for error in hidden.errors %}<p class="text-danger small" role="alert">{{ error }}</p>{% endfor %}{% endfor %}
+    {% for error in detalle.non_field_errors %}<p class="text-danger small" role="alert">{{ error }}</p>{% endfor %}
+    <div class="row g-3">
+        <div class="col-md-8">{% include 'pedidos/partials/campo_formulario.html' with field=detalle.producto %}</div>
+        <div class="col-md-4">{% include 'pedidos/partials/campo_formulario.html' with field=detalle.cantidad %}</div>
+    </div>
+    {% if detalle.DELETE %}
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" name="{{ detalle.DELETE.html_name }}" id="{{ detalle.DELETE.id_for_label }}"{% if detalle.DELETE.value %} checked{% endif %}>
+            <label class="form-check-label small text-body-secondary" for="{{ detalle.DELETE.id_for_label }}">Quitar este producto al guardar</label>
+        </div>
+    {% endif %}
+</div>

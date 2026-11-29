@@ -1,0 +1,10 @@
+{% load moneda %}
+<div class="col-12 col-md-6 col-xl-4">
+    <article class="card bg-white border-0 rounded-4 shadow-sm h-100">
+        <div class="card-body p-4">
+            <span class="badge catalog-tag mb-3">{{ producto.get_categoria_display }}</span>
+            <h3 class="h5 text-break">{{ producto.nombre }}</h3>
+            <p class="catalog-price fs-4 fw-semibold mb-0">{{ producto.precio|clp }}</p>
+        </div>
+    </article>
+</div>

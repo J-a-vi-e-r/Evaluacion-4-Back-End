@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Panel de cocina | Restaurante{% endblock %}
+{% block content_width %}{% endblock %}
+
+{% block content %}
+    <header class="mb-4">
+        <p class="card-kicker text-body-secondary mb-3">Cocina</p>
+        <h1 class="h2 mb-0">Panel de cocina</h1>
+    </header>
+    {% for message in messages %}<div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
+    <div class="row g-4">
+        {% for seccion in secciones %}
+            <div class="col-12 col-md-6">
+                <section class="card bg-white border-0 rounded-4 shadow-sm h-100" aria-labelledby="{{ seccion.id }}">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center justify-content-between gap-3 mb-4">
+                            <h2 id="{{ seccion.id }}" class="h5 mb-0">{{ seccion.titulo }}</h2>
+                            <span class="badge rounded-pill text-bg-light border">{{ seccion.pedidos|length }}</span>
+                        </div>
+                        <div class="d-grid gap-3">
+                            {% for pedido in seccion.pedidos %}
+                                <article class="border rounded-4 p-3 p-lg-4" aria-label="Pedido #{{ pedido.pk|stringformat:'04d' }}">
+                                    <header class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-4">
+                                        <h3 class="h5 mb-0">Pedido #{{ pedido.pk|stringformat:'04d' }}</h3>
+                                        <p class="small text-body-secondary mb-0">Ingreso: <time datetime="{{ pedido.creado_en|date:'c' }}" title="{{ pedido.creado_en|date:'d/m/Y H:i' }}">{{ pedido.creado_en|date:'H:i' }}</time></p>
+                                    </header>
+                                    <div class="d-flex justify-content-between gap-3 small text-body-secondary">
+                                        <span>Productos</span>
+                                        <span>Cantidad</span>
+                                    </div>
+                                    <ul class="list-group list-group-flush">
+                                        {% for producto in pedido.detalles.all %}
+                                            <li class="list-group-item d-flex align-items-start justify-content-between gap-3 px-0 py-3">
+                                                <span class="text-break">{{ producto.nombre }}</span>
+                                                <span class="badge rounded-pill text-bg-light border flex-shrink-0" aria-label="Cantidad: {{ producto.cantidad }}">{{ producto.cantidad }}</span>
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                    {% if pedido.observaciones %}
+                                        <div class="bg-body-tertiary rounded-3 p-3 mt-3">
+                                            <p class="small fw-semibold mb-1">Observaciones</p>
+                                            <p class="small text-break mb-0">{{ pedido.observaciones }}</p>
+                                        </div>
+                                    {% endif %}
+                                    <form method="post" action="{% url 'cocina_avanzar_pedido' pedido.pk %}" class="mt-4">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="estado_actual" value="{{ pedido.estado }}">
+                                        <button type="submit" class="btn btn-primary w-100">{{ seccion.accion }}</button>
+                                    </form>
+                                </article>
+                            {% empty %}
+                                <p class="text-body-secondary mb-0">{{ seccion.mensaje_vacio }}</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </section>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

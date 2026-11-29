@@ -1,0 +1,9 @@
+<div class="container public-navigation-shell">
+    <div class="public-navigation">
+        <nav class="public-nav-group d-flex flex-nowrap justify-content-center gap-1 rounded-pill shadow-sm" aria-label="Navegación pública">
+            <a class="btn public-nav-button" href="{% url 'menu' %}"{% if request.resolver_match.url_name == 'menu' %} aria-current="page"{% endif %}>Menú</a>
+            <a class="btn public-nav-button" href="{% url 'estado' %}"{% if request.resolver_match.url_name == 'estado' %} aria-current="page"{% endif %}>Estado de pedidos</a>
+        </nav>
+        <a class="public-back-link" href="{% if user.is_authenticated %}{% url 'inicio' %}{% else %}{% url 'login' %}{% endif %}">← Volver al inicio</a>
+    </div>
+</div>

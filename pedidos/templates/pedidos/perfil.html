@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}Mi perfil | Restaurante{% endblock %}
+{% block content_width %}profile-container{% endblock %}
+
+{% block content %}
+    <section class="card bg-white border-0 rounded-4 shadow-sm" aria-labelledby="page-title">
+        <div class="card-body p-4 p-sm-5">
+            <p class="card-kicker text-body-secondary mb-3">Tu cuenta</p>
+            <h1 id="page-title" class="h3 mb-2">Mi perfil</h1>
+            <p class="text-body-secondary mb-4">Consulta la información de tu cuenta.</p>
+            {% for message in messages %}
+                <div class="alert alert-success" role="status">{{ message }}</div>
+            {% endfor %}
+            <dl class="row g-4 profile-data mb-0">
+                <div class="col-sm-6">
+                    <dt class="small fw-medium text-body-secondary mb-1">Usuario</dt>
+                    <dd>{{ user.get_username|default:"Sin completar" }}</dd>
+                </div>
+                <div class="col-sm-6">
+                    <dt class="small fw-medium text-body-secondary mb-1">Nombre</dt>
+                    <dd>{{ user.get_full_name|default:"Sin completar" }}</dd>
+                </div>
+                <div class="col-12">
+                    <dt class="small fw-medium text-body-secondary mb-1">Correo</dt>
+                    <dd>{{ user.email|default:"Sin completar" }}</dd>
+                </div>
+                <div class="col-12">
+                    <dt class="small fw-medium text-body-secondary mb-1">Rol</dt>
+                    <dd><span class="badge rounded-pill role-badge">{{ roles|join:", "|default:"Sin completar" }}</span></dd>
+                </div>
+            </dl>
+            <div class="border-top mt-4 pt-4 d-flex flex-wrap align-items-center gap-3 justify-content-between">
+                <a class="btn btn-primary" href="{% url 'editar_perfil' %}">Editar perfil</a>
+                <a class="btn btn-outline-secondary" href="{% url 'cambiar_contrasena' %}">Cambiar contraseña</a>
+                <a class="link-secondary text-decoration-none" href="{% url 'inicio' %}">Volver al inicio</a>
+            </div>
+        </div>
+    </section>
+{% endblock %}

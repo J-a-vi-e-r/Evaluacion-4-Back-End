@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% load static moneda %}
+{% block title %}Caja | Restaurante{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'pedidos/css/caja.css' %}">{% endblock %}
+{% block main_classes %}container flex-grow-1 py-4 py-md-5{% endblock %}
+{% block content_width %}caja-page{% endblock %}
+{% block content %}
+<header class="caja-encabezado">
+    <div><p class="caja-etiqueta">Punto de venta</p><h1>Caja</h1><p>Selecciona los productos y combos del pedido.</p></div>
+    <a class="caja-enlace" href="{% url 'estado' %}">Estado de pedidos →</a>
+</header>
+<div class="caja-distribucion caja-busqueda-layout">
+    <div class="caja-buscador">
+        <label class="form-label" for="buscar-catalogo">Buscar productos o combos</label>
+        <input id="buscar-catalogo" type="search" class="form-control" placeholder="Buscar por nombre" autocomplete="off" spellcheck="false" aria-controls="catalogo-caja">
+    </div>
+</div>
+<form id="form-caja" method="post" action="{% url 'caja' %}" class="caja-distribucion">
+    {% csrf_token %}{{ form.codigo }}
+    <section id="catalogo-caja" class="caja-panel" aria-labelledby="catalogo-titulo">
+        <h2 id="catalogo-titulo">Menú disponible</h2>
+        {% if form.non_field_errors %}<div class="caja-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        {% for error in form.codigo.errors %}<p class="caja-error" role="alert">La operación no es válida. Abre Caja nuevamente.</p>{% endfor %}
+        {% regroup form.articulos by tipo as grupos %}
+        {% for grupo in grupos %}
+        <div class="caja-catalogo-grupo">
+        <h3 class="caja-grupo">{% if grupo.grouper == 'combo' %}Combos{% else %}Productos{% endif %}</h3>
+        {% for fila in grupo.list %}
+        <div class="caja-fila" data-nombre="{{ fila.articulo.nombre }}">
+            <div>
+                <label for="{{ fila.campo.id_for_label }}" class="caja-nombre">{{ fila.articulo.nombre }}</label>
+                <p class="caja-precio">{{ fila.articulo.precio|clp }}{% if fila.tipo == 'combo' %} · Precio del combo{% endif %}</p>
+                {% if fila.tipo == 'combo' %}<p class="caja-composicion">{% for detalle in fila.articulo.detalles.all %}{{ detalle.cantidad }} × {{ detalle.producto.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+                {% for error in fila.campo.errors %}<p class="caja-error" role="alert">{{ error }}</p>{% endfor %}
+            </div>
+            <div class="caja-control">
+                <span class="caja-ayuda" aria-hidden="true">Cantidad</span>
+                <div class="caja-selector-cantidad">
+                    <button type="button" class="caja-ajustar-cantidad" data-cambio="-1" aria-label="Restar un {{ fila.articulo.nombre }}" aria-controls="{{ fila.campo.id_for_label }}" disabled>−</button>
+                    {{ fila.campo }}
+                    <button type="button" class="caja-ajustar-cantidad" data-cambio="1" aria-label="Sumar un {{ fila.articulo.nombre }}" aria-controls="{{ fila.campo.id_for_label }}" disabled>+</button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        </div>
+        {% empty %}<p id="catalogo-vacio" class="caja-vacio">No hay productos ni combos disponibles. Gerencia debe actualizar el catálogo.</p>{% endfor %}
+        <p id="catalogo-sin-coincidencias" class="caja-vacio" role="status" hidden>No se encontraron productos ni combos</p>
+    </section>
+    <aside class="caja-panel caja-resumen" aria-labelledby="resumen-titulo">
+        <h2 id="resumen-titulo">Resumen del pedido</h2>
+        <ul id="resumen-caja" class="caja-resumen-lista" hidden></ul>
+        <p id="caja-vacio" class="caja-vacio">Selecciona al menos un producto o combo.</p>
+        <div class="caja-total"><span>Total</span><output id="total-caja" aria-live="polite">$0</output></div>
+        <p class="caja-ayuda">Al confirmar el pago, el pedido ingresará a cocina.</p>
+        <button id="confirmar-pago" class="caja-boton" type="submit"{% if not hay_catalogo %} disabled{% endif %}>Confirmar pago</button>
+        <p id="caja-envio" class="caja-ayuda" role="status"></p>
+        <noscript><p class="caja-ayuda">El total se calculará en Django y aparecerá en el comprobante al confirmar.</p></noscript>
+    </aside>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'pedidos/js/caja.js' %}" defer></script>{% endblock %}
