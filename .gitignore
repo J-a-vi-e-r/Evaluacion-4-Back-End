@@ -2,3 +2,12 @@
 __pycache__/
 db.sqlite3
 .env
+.env.*
+.django-secret-key
+media/
+*.sqlite3
+*.sqlite3-*
+*.sqlite3.bak
+*.bak
+backups/
+.vscode/

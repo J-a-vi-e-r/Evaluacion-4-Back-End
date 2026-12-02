@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Retiros{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'pedidos/css/caja.css' %}">{% endblock %}
+{% block main_classes %}container flex-grow-1 py-4 py-md-5{% endblock %}
+{% block content_width %}caja-page{% endblock %}
+{% block content %}
+<header class="caja-encabezado">
+    <div><h1>Retiros</h1><p>Confirma la entrega de los pedidos listos.</p></div>
+    <a class="caja-enlace" href="{% url 'inicio' %}">Nuevo pedido</a>
+</header>
+<section id="pedidos-listos-caja" class="caja-panel caja-entregas" aria-labelledby="entregas-titulo">
+    <h2 id="entregas-titulo">Listos para retirar</h2>
+    <div class="caja-ayuda" role="status">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>
+    {% for pedido in pedidos_listos %}
+        <div class="caja-entrega">
+            <strong>Pedido #{{ pedido.pk|stringformat:'04d' }}</strong>
+            <form method="post" action="{% url 'caja_retirar_pedido' pedido.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="caja-boton" aria-label="Marcar pedido #{{ pedido.pk|stringformat:'04d' }} como retirado">Marcar como retirado</button>
+            </form>
+        </div>
+    {% empty %}<p class="caja-vacio mb-0">No hay pedidos listos para retirar.</p>{% endfor %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'pedidos/js/retiros.js' %}" defer></script>{% endblock %}

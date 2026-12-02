@@ -39,7 +39,7 @@ class CajaTests(TestCase):
         self.assertRedirects(respuesta, reverse('caja'))
         caja = self.client.get(reverse('caja'))
         self.assertContains(caja, 'Confirmar pago')
-        self.assertContains(caja, 'href="' + reverse('caja') + '"')
+        self.assertContains(caja, 'href="' + reverse('inicio') + '"')
         datos = self.datos(codigo=str(caja.context['form']['codigo'].value()))
         respuesta = self.client.post(reverse('caja'), datos)
         pedido = Pedido.objects.get()
@@ -66,6 +66,62 @@ class CajaTests(TestCase):
         self.assertNotContains(comprobante, 'Nombre cambiado')
         self.assertNotContains(comprobante, '$19.000')
         self.assertEqual(Pedido.objects.get().detalles.get(producto=self.producto).cantidad, 2)
+
+    def test_inicio_cobra_y_abre_comprobante_con_enlace_para_nueva_compra(self):
+        inicio = self.client.get(reverse('inicio'))
+        self.assertContains(inicio, 'action="' + reverse('inicio') + '"')
+        datos = self.datos(codigo=str(inicio.context['form']['codigo'].value()), observaciones='Sin sal')
+        respuesta = self.client.post(reverse('inicio'), datos)
+        pedido = Pedido.objects.get()
+        self.assertRedirects(respuesta, reverse('comprobante', args=[pedido.pk]))
+        self.assertEqual((pedido.total, pedido.observaciones, pedido.detalles.count()), (16500, 'Sin sal', 3))
+        self.assertContains(self.client.get(respuesta.url),
+                            'href="' + reverse('inicio') + '">← Nuevo pedido')
+
+    def test_inicio_conserva_compra_y_errores_de_validacion(self):
+        datos = self.datos(observaciones='x' * 251)
+        respuesta = self.client.post(reverse('inicio'), datos)
+        self.assertContains(respuesta, 'id="observaciones-errores"')
+        self.assertEqual(respuesta.wsgi_request.resolver_match.url_name, 'inicio')
+        self.assertEqual(respuesta.context['form']['observaciones'].value(), datos['observaciones'])
+        for nombre, valor in datos.items():
+            self.assertEqual(str(respuesta.context['form'][nombre].value()), valor)
+        self.assertFalse(Pedido.objects.exists())
+
+    def test_inicio_conserva_compra_si_el_catalogo_cambia_al_cobrar(self):
+        datos = self.datos(observaciones='Sin sal')
+        with patch('pedidos.views.cobrar_pedido', side_effect=ValidationError('Revisa el catálogo.')):
+            respuesta = self.client.post(reverse('inicio'), datos)
+        self.assertContains(respuesta, 'Revisa el catálogo.')
+        self.assertEqual(respuesta.context['form']['observaciones'].value(), 'Sin sal')
+        self.assertEqual(respuesta.context['form'][f'combo_{self.combo.pk}'].value(), '2')
+        self.assertFalse(Pedido.objects.exists())
+
+    def test_reenvio_entre_inicio_y_caja_conserva_el_mismo_pedido(self):
+        datos = self.datos(observaciones='Original')
+        primera = self.client.post(reverse('inicio'), datos)
+        segunda = self.client.post(reverse('caja'), {**datos, 'observaciones': 'Reenvío'})
+        self.assertEqual(primera.url, segunda.url)
+        self.assertEqual(Pedido.objects.count(), 1)
+        self.assertEqual(Pedido.objects.get().observaciones, 'Original')
+
+    def test_inicio_exige_csrf_para_cobrar_y_rechaza_otros_roles(self):
+        cliente = Client(enforce_csrf_checks=True)
+        cliente.force_login(self.cajero)
+        self.assertEqual(cliente.post(reverse('inicio'), self.datos()).status_code, 403)
+        cliente.get(reverse('inicio'))
+        datos = self.datos(csrfmiddlewaretoken=cliente.cookies['csrftoken'].value)
+        self.assertRedirects(cliente.post(reverse('inicio'), datos),
+                             reverse('comprobante', args=[Pedido.objects.get().pk]))
+        self.client.logout()
+        self.assertEqual(self.client.post(reverse('inicio'), self.datos()).status_code, 302)
+        for rol in ('Gerencia', 'Cocina', None):
+            user = get_user_model().objects.create_user(username='inicio_ajeno_' + str(rol))
+            if rol:
+                user.groups.add(Group.objects.get(name=rol))
+            self.client.force_login(user)
+            self.assertIn(self.client.post(reverse('inicio'), self.datos()).status_code, (403, 405))
+        self.assertEqual(Pedido.objects.count(), 1)
 
     def test_precios_y_total_enviados_por_navegador_no_se_utilizan(self):
         self.client.post(reverse('caja'), self.datos(total='1', precio='1', estado='listo', cajero_id='999'))
@@ -117,11 +173,26 @@ class CajaTests(TestCase):
     def test_reintentar_mismo_codigo_no_crea_otro_pedido(self):
         datos = self.datos()
         primera = self.client.post(reverse('caja'), datos)
+        composicion = Pedido.objects.get().detalles.get(combo=self.combo).composicion
+        self.assertEqual(composicion, '2 × Completo · 1 × Bebida')
+        self.combo.detalles.filter(producto=self.producto).update(cantidad=3)
         segunda = self.client.post(reverse('caja'), datos)
         self.assertEqual(primera.url, segunda.url)
         self.assertEqual(Pedido.objects.count(), 1)
         self.assertEqual(DetallePedido.objects.count(), 3)
         self.assertEqual(Pedido.objects.get().total, 16500)
+        self.assertEqual(Pedido.objects.get().detalles.get(combo=self.combo).composicion, composicion)
+
+    def test_guarda_composicion_por_unidad_desde_catalogo(self):
+        self.client.post(reverse('caja'), self.datos(composicion='Contenido enviado por el navegador'))
+        pedido = Pedido.objects.get()
+        detalle = pedido.detalles.get(combo=self.combo)
+        self.assertEqual(detalle.cantidad, 2)
+        self.assertEqual(detalle.composicion, '2 × Completo · 1 × Bebida')
+        self.assertEqual(detalle.precio_unitario, 5000)
+        self.assertEqual(detalle.subtotal, 10000)
+        self.assertEqual(pedido.total, 16500)
+        self.assertTrue(all(d.composicion == '' for d in pedido.detalles.filter(combo__isnull=True)))
 
     def test_codigo_nuevo_permite_otro_pedido_con_el_mismo_contenido(self):
         self.client.post(reverse('caja'), self.datos())

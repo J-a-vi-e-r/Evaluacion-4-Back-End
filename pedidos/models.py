@@ -14,6 +14,7 @@ class Producto(models.Model):
     categoria = models.CharField(max_length=10, choices=Categoria.choices)
     precio = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     disponible = models.BooleanField(default=True)
+    foto = models.ImageField(upload_to='productos/', blank=True)
 
     class Meta:
         ordering = ('categoria', 'nombre', 'pk')
@@ -29,6 +30,7 @@ class Combo(models.Model):
     nombre = models.CharField(max_length=150)
     precio = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     disponible = models.BooleanField(default=True)
+    foto = models.ImageField(upload_to='combos/', blank=True)
     productos = models.ManyToManyField(Producto, through='ComboProducto', related_name='combos')
 
     class Meta:
@@ -62,6 +64,7 @@ class Pedido(models.Model):
         EN_COCINA = 'en_cocina', 'En cocina'
         EN_PREPARACION = 'en_preparacion', 'En preparación'
         LISTO = 'listo', 'Listo para retirar'
+        RETIRADO = 'retirado', 'Retirado'
 
     codigo = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     cajero = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='pedidos_cobrados')
@@ -69,6 +72,7 @@ class Pedido(models.Model):
     listo_en = models.DateTimeField(null=True, blank=True, editable=False)
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.EN_COCINA)
     total = models.PositiveBigIntegerField(validators=[MinValueValidator(1)])
+    observaciones = models.CharField(max_length=250, blank=True, default='')
 
     class Meta:
         ordering = ('-creado_en', '-pk')
@@ -83,6 +87,7 @@ class DetallePedido(models.Model):
     nombre = models.CharField(max_length=150)
     cantidad = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(99)])
     precio_unitario = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    composicion = models.TextField(blank=True, default='')
 
     class Meta:
         ordering = ('pk',)
@@ -94,3 +99,26 @@ class DetallePedido(models.Model):
     @property
     def subtotal(self):
         return self.cantidad * self.precio_unitario
+
+
+class HistorialPedido(models.Model):
+    class Operacion(models.TextChoices):
+        COBRO = 'cobro', 'Cobro en Caja'
+        AVANCE = 'avance', 'Cambio de estado en Cocina'
+        RETIRO = 'retiro', 'Retiro confirmado en Caja'
+
+    pedido = models.ForeignKey(Pedido, on_delete=models.PROTECT, related_name='historial')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                related_name='operaciones_pedidos')
+    operacion = models.CharField(max_length=10, choices=Operacion.choices)
+    estado_anterior = models.CharField(max_length=20, choices=Pedido.Estado.choices, blank=True, default='')
+    estado_nuevo = models.CharField(max_length=20, choices=Pedido.Estado.choices)
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('-creado_en', '-pk')
+
+
+class PreparacionDemo(models.Model):
+    clave = models.CharField(max_length=20, primary_key=True)
+    usuarios = models.JSONField(default=dict)

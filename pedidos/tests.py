@@ -107,6 +107,7 @@ class AutenticacionTests(TestCase):
                 'password': 'ClaveLocal-2026!',
                 'next': 'https://example.com/',
             },
+            follow=True,
         )
         self.assertRedirects(response, reverse('login'))
 
@@ -145,6 +146,7 @@ class AutenticacionTests(TestCase):
                 'password': 'ClaveLocal-2026!',
                 'csrfmiddlewaretoken': client.cookies['csrftoken'].value,
             },
+            follow=True,
         )
         self.assertRedirects(response, reverse('login'))
         perfil = client.get(reverse('perfil'))
@@ -285,11 +287,11 @@ class AccesoGerenciaTests(TestCase):
         response = self.client.get(reverse('gerencia'))
         self.assertTemplateUsed(response, 'pedidos/gerencia.html')
         self.assertTemplateUsed(response, 'base.html')
-        self.assertContains(response, 'Panel de gerencia')
+        self.assertContains(response, 'Catálogo y equipo')
         self.assertContains(
             response,
             '<a class="nav-link fw-medium" href="' + reverse('gerencia')
-            + '" aria-current="page">Gerencia</a>', html=True,
+            + '" aria-current="page">Catálogo</a>', html=True,
         )
 
     def test_caja_y_cocina_no_ven_el_enlace_y_reciben_403_personalizado(self):
@@ -593,6 +595,7 @@ class CambiarContrasenaTests(TestCase):
         response = self.client.post(
             reverse('login'),
             {'username': self.usuario.username, 'password': self.clave_nueva},
+            follow=True,
         )
         self.assertRedirects(response, reverse('login'))
         self.assertEqual(self.client.session[SESSION_KEY], str(self.usuario.pk))

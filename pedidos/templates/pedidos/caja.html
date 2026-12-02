@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load static moneda %}
-{% block title %}Caja | Restaurante{% endblock %}
+{% block title %}Caja{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'pedidos/css/caja.css' %}">{% endblock %}
 {% block main_classes %}container flex-grow-1 py-4 py-md-5{% endblock %}
 {% block content_width %}caja-page{% endblock %}
@@ -15,7 +15,7 @@
         <input id="buscar-catalogo" type="search" class="form-control" placeholder="Buscar por nombre" autocomplete="off" spellcheck="false" aria-controls="catalogo-caja">
     </div>
 </div>
-<form id="form-caja" method="post" action="{% url 'caja' %}" class="caja-distribucion">
+<form id="form-caja" method="post" action="{% url 'inicio' %}" class="caja-distribucion">
     {% csrf_token %}{{ form.codigo }}
     <section id="catalogo-caja" class="caja-panel" aria-labelledby="catalogo-titulo">
         <h2 id="catalogo-titulo">Menú disponible</h2>
@@ -51,6 +51,12 @@
         <h2 id="resumen-titulo">Resumen del pedido</h2>
         <ul id="resumen-caja" class="caja-resumen-lista" hidden></ul>
         <p id="caja-vacio" class="caja-vacio">Selecciona al menos un producto o combo.</p>
+        <div class="mb-3">
+            <label class="form-label fw-medium" for="{{ form.observaciones.id_for_label }}">{{ form.observaciones.label }}</label>
+            {{ form.observaciones }}
+            <p id="observaciones-ayuda" class="caja-ayuda mt-2 mb-0">{{ form.observaciones.help_text }}</p>
+            {% if form.observaciones.errors %}<div id="observaciones-errores" class="caja-error" role="alert">{% for error in form.observaciones.errors %}<p class="mb-0">{{ error }}</p>{% endfor %}</div>{% endif %}
+        </div>
         <div class="caja-total"><span>Total</span><output id="total-caja" aria-live="polite">$0</output></div>
         <p class="caja-ayuda">Al confirmar el pago, el pedido ingresará a cocina.</p>
         <button id="confirmar-pago" class="caja-boton" type="submit"{% if not hay_catalogo %} disabled{% endif %}>Confirmar pago</button>

@@ -1,0 +1,91 @@
+{% load moneda tz %}
+<div class="gerencia-resumen">
+    <header class="resumen-encabezado">
+        <div>
+            <h1 class="h2 mb-2">Panel de gerencia</h1>
+            <p class="text-body-secondary mb-0">Resumen del <time datetime="{{ fecha_seleccionada|date:'Y-m-d' }}">{{ fecha_seleccionada|date:'DATE_FORMAT' }}</time>{% if fecha_seleccionada == hoy %} <span class="badge catalog-tag ms-1">Hoy · parcial</span>{% endif %}</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-primary" href="{% url 'gerencia' %}">Ver catálogo</a>
+            <a id="descargar-resumen-csv" class="btn btn-outline-secondary" href="{% url 'resumen_ventas_csv' %}?fecha={{ fecha_seleccionada|date:'Y-m-d' }}">Descargar resumen CSV</a>
+        </div>
+    </header>
+    <div class="resumen-cifras">
+        <article class="card rounded-4 shadow-sm resumen-panel" aria-labelledby="total-cobrado-titulo">
+            <h2 id="total-cobrado-titulo" class="h6 text-body-secondary mb-2">Total cobrado</h2>
+            <p id="total-cobrado" class="resumen-valor mb-0">{{ total_cobrado|clp }}</p>
+        </article>
+        <article class="card rounded-4 shadow-sm resumen-panel" aria-labelledby="pedidos-cobrados-titulo">
+            <h2 id="pedidos-cobrados-titulo" class="h6 text-body-secondary mb-2">Pedidos cobrados</h2>
+            <p id="pedidos-cobrados" class="resumen-valor mb-0">{{ pedidos_cobrados }}</p>
+        </article>
+        <article class="card rounded-4 shadow-sm resumen-panel" aria-labelledby="promedio-por-pedido-titulo">
+            <h2 id="promedio-por-pedido-titulo" class="h6 text-body-secondary mb-2">Promedio por pedido</h2>
+            <p id="promedio-por-pedido" class="resumen-valor mb-0">{{ promedio_por_pedido|clp }}</p>
+        </article>
+        <article class="card rounded-4 shadow-sm resumen-panel" aria-labelledby="pedidos-retirados-titulo">
+            <h2 id="pedidos-retirados-titulo" class="h6 text-body-secondary mb-2">Pedidos del día ya retirados</h2>
+            <p id="pedidos-retirados" class="resumen-valor mb-0">{{ pedidos_retirados }}</p>
+        </article>
+    </div>
+    <div class="resumen-analisis">
+        <section class="card rounded-4 shadow-sm resumen-panel" aria-labelledby="calendario-titulo">
+            <h2 id="calendario-titulo" class="h5 mb-3">Elegir un día</h2>
+            <nav class="calendario-mes" aria-label="Cambiar mes">
+                {% if mes_anterior %}<a class="calendario-flecha" href="?fecha={{ fecha_seleccionada|date:'Y-m-d' }}&amp;mes={{ mes_anterior|date:'Y-m' }}" aria-label="Mes anterior">‹</a>{% else %}<span class="calendario-flecha" aria-disabled="true">‹</span>{% endif %}
+                <h3 class="h6 text-center mb-0">{{ mes_visible|date:'F Y' }}</h3>
+                {% if mes_siguiente %}<a class="calendario-flecha" href="?fecha={{ fecha_seleccionada|date:'Y-m-d' }}&amp;mes={{ mes_siguiente|date:'Y-m' }}" aria-label="Mes siguiente">›</a>{% else %}<span class="calendario-flecha" aria-disabled="true">›</span>{% endif %}
+            </nav>
+            <table class="resumen-calendario" aria-label="Calendario de {{ mes_visible|date:'F Y' }}">
+                <thead><tr><th scope="col"><abbr title="Lunes">Lu</abbr></th><th scope="col"><abbr title="Martes">Ma</abbr></th><th scope="col"><abbr title="Miércoles">Mi</abbr></th><th scope="col"><abbr title="Jueves">Ju</abbr></th><th scope="col"><abbr title="Viernes">Vi</abbr></th><th scope="col"><abbr title="Sábado">Sá</abbr></th><th scope="col"><abbr title="Domingo">Do</abbr></th></tr></thead>
+                <tbody>
+                    {% for semana in semanas_calendario %}<tr>
+                        {% for dia in semana %}<td>
+                            {% if dia %}
+                                {% if dia.habilitado %}
+                                    <a href="?fecha={{ dia.fecha|date:'Y-m-d' }}&amp;mes={{ mes_visible|date:'Y-m' }}" data-fecha="{{ dia.fecha|date:'Y-m-d' }}" aria-label="{{ dia.fecha|date:'DATE_FORMAT' }}"{% if dia.fecha == fecha_seleccionada %} aria-current="date"{% endif %}>{{ dia.fecha.day }}</a>
+                                {% else %}<span class="calendario-deshabilitado" aria-disabled="true" aria-label="{{ dia.fecha|date:'DATE_FORMAT' }} no disponible">{{ dia.fecha.day }}</span>{% endif %}
+                            {% endif %}
+                        </td>{% endfor %}
+                    </tr>{% endfor %}
+                </tbody>
+            </table>
+            <p class="calendario-seleccion mb-0">Seleccionado: <a href="?fecha={{ fecha_seleccionada|date:'Y-m-d' }}">{{ fecha_seleccionada|date:'DATE_FORMAT' }}</a></p>
+        </section>
+        <section class="card rounded-4 shadow-sm resumen-panel" aria-labelledby="semana-titulo">
+            <h2 id="semana-titulo" class="h5 mb-2">Últimos siete días</h2>
+            <p class="small text-body-secondary mb-4">Total cobrado por día, en horario de Chile.</p>
+            <ol id="resumen-semana" class="resumen-grafico">
+                {% for dia in serie_semanal %}
+                    <li class="grafico-dia{% if dia.fecha == fecha_seleccionada %} grafico-seleccionado{% endif %}{% if not dia.total %} grafico-cero{% endif %}" data-dia="{{ dia.fecha|date:'Y-m-d' }}" style="--valor: {{ dia.altura }}%;">
+                        <span class="grafico-importe">{{ dia.total|clp }}</span>
+                        <span class="grafico-pista" aria-hidden="true"><span class="grafico-barra"></span></span>
+                        <span class="grafico-fecha"><time datetime="{{ dia.fecha|date:'Y-m-d' }}">{{ dia.fecha|date:'d M' }}</time>{% if dia.fecha == hoy %}<small>Hoy · parcial</small>{% elif dia.fecha == fecha_seleccionada %}<small>Seleccionado</small>{% endif %}</span>
+                    </li>
+                {% endfor %}
+            </ol>
+        </section>
+    </div>
+    <section id="cobros-recientes" class="card rounded-4 shadow-sm resumen-panel mt-4" aria-labelledby="cobros-recientes-titulo">
+        <h2 id="cobros-recientes-titulo" class="h5 mb-2">Últimos cobros del día</h2>
+        <p class="small text-body-secondary mb-3">Hasta cinco pedidos, del más reciente al más antiguo.</p>
+        {% if cobros_recientes %}
+            {% timezone 'America/Santiago' %}
+            <table class="table align-middle mb-0">
+                <caption class="visually-hidden">Cobros del {{ fecha_seleccionada|date:'DATE_FORMAT' }}, en horario de Chile</caption>
+                <thead><tr><th scope="col">Pedido</th><th scope="col">Hora</th><th scope="col" class="text-end">Total</th><th scope="col" class="text-end">Estado actual</th></tr></thead>
+                <tbody>
+                    {% for pedido in cobros_recientes %}
+                        <tr data-pedido="{{ pedido.pk }}">
+                            <th scope="row">#{{ pedido.pk|stringformat:'04d' }}</th>
+                            <td><time datetime="{{ pedido.creado_en|date:'c' }}">{{ pedido.creado_en|date:'H:i' }}</time></td>
+                            <td class="text-end">{{ pedido.total|clp }}</td>
+                            <td class="text-end">{{ pedido.get_estado_display }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endtimezone %}
+        {% else %}<p class="text-body-secondary mb-0">No hay cobros en la fecha seleccionada.</p>{% endif %}
+    </section>
+</div>

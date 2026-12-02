@@ -5,11 +5,13 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.test import Client, TestCase
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Combo, ComboProducto, Pedido, Producto
+from .models import Combo, ComboProducto, DetallePedido, Pedido, Producto
 from .services import avanzar_pedido, cobrar_pedido
 
 
@@ -37,6 +39,54 @@ class CocinaEstadoTests(TestCase):
     def avanzar(self, pedido, estado):
         return self.client.post(reverse('cocina_avanzar_pedido', args=[pedido.pk]), {'estado_actual': estado})
 
+    def test_inicio_y_ruta_cocina_comparten_pedidos_notas_y_composicion(self):
+        pedido = cobrar_pedido(self.usuarios['Caja'], uuid.uuid4(), {
+            ('producto', self.producto.pk): 1, ('combo', self.combo.pk): 2,
+        }, observaciones='Sin sal <b>por favor</b>')
+        for ruta in ('inicio', 'cocina'):
+            with self.subTest(ruta=ruta):
+                response = self.client.get(reverse(ruta))
+                self.assertTemplateUsed(response, 'pedidos/cocina.html')
+                self.assertEqual([p.pk for p in response.context['secciones'][0]['pedidos']], [pedido.pk])
+                self.assertContains(response, 'Cantidad: 2')
+                self.assertContains(response, 'Por combo: 2 × Completo guardado')
+                self.assertContains(response, 'Sin sal &lt;b&gt;por favor&lt;/b&gt;')
+                self.assertContains(response, 'pedidos/js/actualizar_pedidos.js')
+                self.assertContains(response, 'id="pedidos-vivos"')
+                self.assertNotContains(response, 'Ver pedidos de cocina')
+                self.assertNotContains(response, 'href="' + reverse('cocina') + '"')
+                self.assertContains(response, '<a class="nav-link fw-medium" href="/" aria-current="page">Inicio</a>', html=True)
+
+    def test_avances_desde_inicio_exigen_csrf_conservan_datos_y_vuelven_a_inicio(self):
+        pedido = cobrar_pedido(self.usuarios['Caja'], uuid.uuid4(), {
+            ('combo', self.combo.pk): 2,
+        }, observaciones='Sin sal')
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.usuarios['Cocina'])
+        client.get(reverse('inicio'))
+        url = reverse('cocina_avanzar_pedido', args=[pedido.pk])
+        self.assertEqual(client.post(url, {'estado_actual': Pedido.Estado.EN_COCINA}).status_code, 403)
+        pedido.refresh_from_db()
+        self.assertEqual(pedido.estado, Pedido.Estado.EN_COCINA)
+        datos = {'estado_actual': Pedido.Estado.EN_COCINA,
+                 'csrfmiddlewaretoken': client.cookies['csrftoken'].value}
+        response = client.post(url, datos, follow=True)
+        self.assertRedirects(response, reverse('inicio'))
+        self.assertContains(response, 'Sin sal')
+        self.assertContains(response, 'Por combo: 2 × Completo guardado')
+        self.assertEqual([p.pk for p in response.context['secciones'][1]['pedidos']], [pedido.pk])
+        client.post(url, datos)
+        pedido.refresh_from_db()
+        self.assertEqual(pedido.estado, Pedido.Estado.EN_PREPARACION)
+        response = client.post(url, {**datos, 'estado_actual': Pedido.Estado.EN_PREPARACION}, follow=True)
+        self.assertRedirects(response, reverse('inicio'))
+        self.assertNotContains(response, f'aria-label="Pedido #{pedido.pk:04d}"')
+        pedido.refresh_from_db()
+        self.assertEqual(pedido.estado, Pedido.Estado.LISTO)
+        self.assertEqual(pedido.total, 10000)
+        self.assertEqual(pedido.observaciones, 'Sin sal')
+        self.assertEqual(list(Client().get(reverse('estado')).context['pedidos_listos']), [pedido])
+
     def test_recorrido_caja_cocina_listo_y_comprobante(self):
         caja = Client()
         caja.force_login(self.usuarios['Caja'])
@@ -54,13 +104,13 @@ class CocinaEstadoTests(TestCase):
         estado = publico.get(reverse('estado'))
         self.assertEqual(list(estado.context['pedidos_en_preparacion']), [pedido])
         self.assertContains(estado, f'#{pedido.pk:04d}')
-        self.assertRedirects(self.avanzar(pedido, Pedido.Estado.EN_COCINA), reverse('cocina'))
+        self.assertRedirects(self.avanzar(pedido, Pedido.Estado.EN_COCINA), reverse('inicio'))
         pedido.refresh_from_db()
         self.assertEqual(pedido.estado, Pedido.Estado.EN_PREPARACION)
         cocina = self.client.get(reverse('cocina'))
         self.assertEqual([p.pk for p in cocina.context['secciones'][1]['pedidos']], [pedido.pk])
         self.assertContains(cocina, 'Marcar listo')
-        self.assertRedirects(self.avanzar(pedido, Pedido.Estado.EN_PREPARACION), reverse('cocina'))
+        self.assertRedirects(self.avanzar(pedido, Pedido.Estado.EN_PREPARACION), reverse('inicio'))
         pedido.refresh_from_db()
         self.assertEqual(pedido.estado, Pedido.Estado.LISTO)
         self.assertNotContains(self.client.get(reverse('cocina')), f'Pedido #{pedido.pk:04d}')
@@ -89,6 +139,59 @@ class CocinaEstadoTests(TestCase):
         self.assertEqual((pedido.codigo, pedido.cajero_id, pedido.creado_en, pedido.total), datos_originales)
         self.assertEqual(list(pedido.detalles.values_list('pk', 'nombre', 'cantidad', 'precio_unitario')), detalles_originales)
 
+    def test_dos_combos_distinguen_cantidad_comprada_de_composicion_por_unidad(self):
+        pedido = cobrar_pedido(self.usuarios['Caja'], uuid.uuid4(), {
+            ('combo', self.combo.pk): 2, ('producto', self.producto.pk): 1,
+        })
+        self.assertEqual(pedido.total, 12500)
+        self.assertEqual(pedido.detalles.get(combo=self.combo).cantidad, 2)
+        cocina = self.client.get(reverse('cocina'))
+        self.assertContains(cocina, 'Oferta guardada')
+        self.assertContains(cocina, 'aria-label="Cantidad: 2"', count=1)
+        self.assertContains(cocina, 'aria-label="Cantidad: 1"', count=1)
+        self.assertContains(cocina, 'Por combo: 2 × Completo guardado', count=1)
+        self.assertNotContains(cocina, 'Por combo: 4 ×')
+
+    def test_composicion_persiste_al_modificar_y_eliminar_combo(self):
+        pedido = self.crear_pedido()
+        detalle = pedido.detalles.get(combo=self.combo)
+        self.combo.detalles.update(cantidad=7)
+        Producto.objects.filter(pk=self.producto.pk).update(nombre='Receta nueva')
+        Combo.objects.filter(pk=self.combo.pk).update(nombre='Oferta nueva', precio=9000)
+        cocina = self.client.get(reverse('cocina'))
+        self.assertContains(cocina, 'Por combo: 2 × Completo guardado')
+        self.assertNotContains(cocina, 'Receta nueva')
+        self.assertNotContains(cocina, 'Oferta nueva')
+        self.combo.delete()
+        detalle.refresh_from_db()
+        self.assertIsNone(detalle.combo_id)
+        self.assertEqual(detalle.composicion, '2 × Completo guardado')
+        self.assertContains(self.client.get(reverse('cocina')), 'Por combo: 2 × Completo guardado')
+        pedido.refresh_from_db()
+        self.assertEqual(pedido.total, 10000)
+
+    def test_detalles_anteriores_y_productos_sueltos_sin_composicion(self):
+        pedido = Pedido.objects.create(cajero=self.usuarios['Caja'], total=7500)
+        DetallePedido.objects.create(pedido=pedido, combo=self.combo,
+            nombre='Oferta anterior', cantidad=1, precio_unitario=5000)
+        producto = DetallePedido.objects.create(pedido=pedido, producto=self.producto,
+            nombre=self.producto.nombre, cantidad=1, precio_unitario=2500)
+        self.assertEqual(producto.composicion, '')
+        cocina = self.client.get(reverse('cocina'))
+        self.assertContains(cocina, 'Oferta anterior')
+        self.assertContains(cocina, 'Completo guardado')
+        self.assertNotContains(cocina, 'Por combo:')
+
+    def test_html_de_composicion_se_guarda_como_texto_y_se_muestra_escapado(self):
+        self.producto.nombre = '<img src=x onerror=alert(1)>'
+        self.producto.save()
+        pedido = self.crear_pedido()
+        self.assertEqual(pedido.detalles.get(combo=self.combo).composicion,
+                         '2 × <img src=x onerror=alert(1)>')
+        cocina = self.client.get(reverse('cocina'))
+        self.assertContains(cocina, 'Por combo: 2 × &lt;img src=x onerror=alert(1)&gt;')
+        self.assertNotContains(cocina, '<img')
+
     def test_estado_publico_no_expone_productos_importes_cajero_o_codigo_privado(self):
         pedido = self.crear_pedido()
         publico = Client()
@@ -100,6 +203,53 @@ class CocinaEstadoTests(TestCase):
             self.assertNotContains(response, privado)
         self.assertNotContains(response, '<form')
         self.assertEqual(publico.post(reverse('estado')).status_code, 405)
+
+    def test_actualizacion_reutiliza_paneles_y_conserva_post_con_csrf(self):
+        pedido = self.crear_pedido()
+        cocina = Client(enforce_csrf_checks=True)
+        cocina.force_login(self.usuarios['Cocina'])
+        publico = Client()
+        for cliente, ruta in ((cocina, 'cocina'), (publico, 'estado')):
+            response = cliente.get(reverse(ruta))
+            self.assertContains(response, 'id="pedidos-vivos"', count=1)
+            self.assertContains(response, 'pedidos/js/actualizar_pedidos.js', count=1)
+            self.assertIn('no-store', response['Cache-Control'])
+        url = reverse('cocina_avanzar_pedido', args=[pedido.pk])
+        datos = {'estado_actual': Pedido.Estado.EN_COCINA}
+        self.assertEqual(cocina.post(url, datos).status_code, 403)
+        cocina.get(reverse('cocina'))
+        datos['csrfmiddlewaretoken'] = cocina.cookies['csrftoken'].value
+        self.assertRedirects(cocina.post(url, datos), reverse('inicio'))
+        pedido.refresh_from_db()
+        self.assertEqual(pedido.estado, Pedido.Estado.EN_PREPARACION)
+        self.assertContains(cocina.get(reverse('cocina')), 'Por combo: 2 × Completo guardado')
+        response = publico.get(reverse('estado'))
+        self.assertContains(response, 'En preparación')
+        self.assertNotContains(response, 'Por combo:')
+        self.assertNotContains(response, 'Completo guardado')
+        self.assertEqual(Pedido.objects.count(), 1)
+
+    def test_busqueda_publica_esta_fuera_del_panel_que_se_actualiza(self):
+        response = Client().get(reverse('estado'))
+        self.assertContains(response, 'pedidos/js/actualizar_pedidos.js?v=busqueda-estado-1', count=1)
+        self.assertContains(response, '<label class="form-label" for="buscar-pedido">Buscar por número de pedido</label>', html=True)
+        self.assertContains(response, 'placeholder="Ej. 0011"')
+        self.assertContains(response, 'type="search"')
+        self.assertContains(response, 'No hay pedidos visibles con ese número')
+        html = response.content.decode()
+        self.assertLess(html.index('id="buscar-pedido"'), html.index('id="pedidos-vivos"'))
+        self.assertContains(response, 'data-intervalo="5000"')
+
+    def test_busqueda_identifica_solo_pedidos_publicos_de_ambas_columnas(self):
+        preparando, listo, retirado = [self.crear_pedido() for _ in range(3)]
+        Pedido.objects.filter(pk=listo.pk).update(estado=Pedido.Estado.LISTO)
+        Pedido.objects.filter(pk=retirado.pk).update(estado=Pedido.Estado.RETIRADO)
+        response = Client().get(reverse('estado'), {'pedido': retirado.pk})
+        self.assertContains(response, f'data-numero-pedido="{preparando.pk}"', count=1)
+        self.assertContains(response, f'data-numero-pedido="{listo.pk}"', count=1)
+        self.assertNotContains(response, f'data-numero-pedido="{retirado.pk}"')
+        self.assertNotContains(response, str(retirado.codigo))
+        self.assertNotContains(response, 'Oferta guardada')
 
     def test_orden_de_llegada_en_cocina_y_estado(self):
         antiguo = self.crear_pedido()
@@ -114,7 +264,7 @@ class CocinaEstadoTests(TestCase):
         pedido = self.crear_pedido()
         self.avanzar(pedido, Pedido.Estado.EN_COCINA)
         response = self.avanzar(pedido, Pedido.Estado.EN_COCINA)
-        self.assertRedirects(response, reverse('cocina'), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse('inicio'), fetch_redirect_response=False)
         self.assertContains(self.client.get(reverse('cocina')), 'El pedido ya cambió de estado')
         pedido.refresh_from_db()
         self.assertEqual(pedido.estado, Pedido.Estado.EN_PREPARACION)
@@ -268,3 +418,44 @@ class CocinaEstadoTests(TestCase):
         self.assertContains(response, 'Listo para retirar')
         self.assertNotContains(response, 'Listo desde las')
         self.assertNotContains(response, '<time')
+
+
+class ComposicionMigrationTests(TransactionTestCase):
+    def test_pedido_anterior_sigue_legible_con_composicion_vacia(self):
+        anterior = [('pedidos', '0004_pedido_listo_en')]
+        nueva = [('pedidos', '0005_detallepedido_composicion')]
+        executor = MigrationExecutor(connection)
+        try:
+            executor.migrate(anterior)
+            anteriores = executor.loader.project_state(anterior).apps
+            usuario = anteriores.get_model('auth', 'User').objects.create(username='caja_anterior')
+            producto = anteriores.get_model('pedidos', 'Producto').objects.create(
+                nombre='Sopa anterior', categoria='plato', precio=2000)
+            combo = anteriores.get_model('pedidos', 'Combo').objects.create(nombre='Oferta anterior', precio=3000)
+            anteriores.get_model('pedidos', 'ComboProducto').objects.create(combo=combo, producto=producto, cantidad=2)
+            pedido = anteriores.get_model('pedidos', 'Pedido').objects.create(cajero=usuario, total=6000)
+            modelo_detalle = anteriores.get_model('pedidos', 'DetallePedido')
+            self.assertNotIn('composicion', [campo.name for campo in modelo_detalle._meta.fields])
+            detalle = modelo_detalle.objects.create(pedido=pedido, combo=combo,
+                nombre='Oferta anterior', cantidad=2, precio_unitario=3000)
+
+            MigrationExecutor(connection).migrate(nueva)
+            executor = MigrationExecutor(connection)
+            executor.migrate(executor.loader.graph.leaf_nodes())
+            actual = DetallePedido.objects.get(pk=detalle.pk)
+            self.assertEqual(actual.composicion, '')
+            self.assertEqual((actual.nombre, actual.cantidad, actual.precio_unitario, actual.combo_id),
+                             ('Oferta anterior', 2, 3000, combo.pk))
+            actual_pedido = Pedido.objects.get(pk=pedido.pk)
+            self.assertEqual((actual_pedido.total, actual_pedido.creado_en, actual_pedido.estado, actual_pedido.codigo),
+                             (6000, pedido.creado_en, pedido.estado, pedido.codigo))
+            cocinero = get_user_model().objects.create_user(username='cocina_migracion')
+            cocinero.groups.add(Group.objects.get_or_create(name='Cocina')[0])
+            self.client.force_login(cocinero)
+            cocina = self.client.get(reverse('cocina'))
+            self.assertContains(cocina, 'Oferta anterior')
+            self.assertContains(cocina, 'aria-label="Cantidad: 2"')
+            self.assertNotContains(cocina, 'Por combo:')
+        finally:
+            executor = MigrationExecutor(connection)
+            executor.migrate(executor.loader.graph.leaf_nodes())

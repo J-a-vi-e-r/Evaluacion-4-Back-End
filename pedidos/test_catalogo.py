@@ -216,8 +216,9 @@ class CatalogoGerenciaTests(TestCase):
         self.client.post(reverse('logout'))
         response = self.client.post(reverse('login'), {
             'username': 'cocinero_nuevo', 'password': 'Vela!38MontanaAzul',
-        })
-        self.assertRedirects(response, reverse('login'))
+        }, follow=True)
+        self.assertRedirects(response, reverse('inicio'))
+        self.assertContains(response, 'Panel de cocina')
         self.assertContains(self.client.get(reverse('cocina')), 'Panel de cocina')
         self.assertEqual(self.client.get(reverse('gerencia')).status_code, 403)
 

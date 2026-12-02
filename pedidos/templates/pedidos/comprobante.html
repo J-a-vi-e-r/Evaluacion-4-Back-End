@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load static moneda %}
-{% block title %}Comprobante #{{ pedido.pk }} | Restaurante{% endblock %}
+{% block title %}Comprobante #{{ pedido.pk }}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'pedidos/css/caja.css' %}">{% endblock %}
 {% block main_classes %}container flex-grow-1 py-4 py-md-5{% endblock %}
 {% block content_width %}caja-page comprobante-page{% endblock %}
@@ -23,7 +23,7 @@
         </table>
     </div>
     <div class="caja-acciones">
-        <a class="caja-enlace" href="{% url 'caja' %}">← Nuevo pedido</a>
+        <a class="caja-enlace" href="{% url 'inicio' %}">← Nuevo pedido</a>
         <button class="caja-boton" id="imprimir-comprobante" type="button">Imprimir comprobante</button>
     </div>
 </section>

@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}{% if user.is_authenticated %}Sesión iniciada{% else %}Iniciar sesión{% endif %} | Restaurante{% endblock %}
+{% block title %}{% if user.is_authenticated %}Sesión iniciada{% else %}Iniciar sesión{% endif %}{% endblock %}
 
 {% block content %}
     <section class="card bg-white border-0 rounded-4 shadow-sm" aria-labelledby="page-title">
@@ -9,7 +9,7 @@
                 <h1 id="page-title" class="h3 mb-3">Sesión iniciada</h1>
                 <p class="fw-medium text-break mb-0">Usuario: {{ user.username }}</p>
             {% else %}
-                <p class="card-kicker text-body-secondary mb-3">Restaurante</p>
+                <p class="fs-5 fw-semibold mb-3">{% include 'pedidos/partials/marca.html' %}</p>
                 <h1 id="page-title" class="h3 mb-2">Iniciar sesión</h1>
                 <p class="text-body-secondary mb-4">Ingresa con tu cuenta para continuar.</p>
                 <form method="post" action="{% url 'login' %}">
@@ -52,16 +52,4 @@
             {% endif %}
         </div>
     </section>
-    {% if user.is_authenticated %}
-        {% for grupo in user.groups.all %}
-            {% if grupo.name == 'Cocina' %}
-                <section class="card bg-white border-0 rounded-4 shadow-sm mt-4" aria-labelledby="cocina-title">
-                    <div class="card-body p-4 p-sm-5">
-                        <h2 id="cocina-title" class="h4 mb-3">Panel de cocina</h2>
-                        <a class="btn btn-primary w-100 py-2" href="{% url 'cocina' %}">Ver pedidos de cocina</a>
-                    </div>
-                </section>
-            {% endif %}
-        {% endfor %}
-    {% endif %}
 {% endblock %}

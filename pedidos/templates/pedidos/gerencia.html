@@ -1,15 +1,14 @@
 {% extends 'base.html' %}
 {% load moneda %}
 
-{% block title %}Panel de gerencia | Restaurante{% endblock %}
+{% block title %}Catálogo | Gerencia{% endblock %}
 {% block content_width %}{% endblock %}
 {% block main_classes %}container flex-grow-1 py-4 py-md-5{% endblock %}
 
 {% block content %}
 <div class="catalog-theme">
     <header class="mb-4">
-        <p class="card-kicker catalog-accent mb-2">Administración</p>
-        <h1 class="h2 mb-2">Panel de gerencia</h1>
+        <h1 class="h2 mb-2">Catálogo y equipo</h1>
         <p class="text-body-secondary mb-3">Administra el menú compartido y las cuentas del equipo.</p>
         <nav class="d-flex flex-wrap gap-2" aria-label="Secciones de gerencia">
             <a class="btn btn-light border" href="#productos">Productos</a>
@@ -17,7 +16,7 @@
             <a class="btn btn-light border" href="#empleados">Empleados</a>
         </nav>
     </header>
-    {% for message in messages %}<div class="alert alert-success" role="status">{{ message }}</div>{% endfor %}
+    {% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="status">{{ message }}</div>{% endfor %}
     <section id="productos" class="card bg-white rounded-4 shadow-sm border-0 mb-4" aria-labelledby="productos-title">
         <div class="card-body p-4 p-md-5">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -36,6 +35,7 @@
                             <p class="catalog-price fs-5 fw-semibold">{{ producto.precio|clp }}</p>
                             <div class="d-flex flex-wrap gap-2 mt-auto">
                                 <a class="btn btn-outline-secondary btn-sm" href="{% url 'producto_editar' producto.pk %}">Editar</a>
+                                <a class="btn btn-outline-danger btn-sm" href="{% url 'producto_eliminar' producto.pk %}">Eliminar</a>
                                 <form method="post" action="{% url 'producto_disponibilidad' producto.pk %}">
                                     {% csrf_token %}<button class="btn btn-outline-secondary btn-sm" type="submit">{% if producto.disponible %}Desactivar{% else %}Activar{% endif %}</button>
                                 </form>
@@ -63,6 +63,7 @@
                             <ul class="small ps-3">{% for detalle in combo.detalles.all %}<li>{{ detalle.cantidad }} × {{ detalle.producto.nombre }}{% if not detalle.producto.disponible %} <span class="text-body-secondary">(no disponible)</span>{% endif %}</li>{% endfor %}</ul>
                             <div class="d-flex flex-wrap gap-2 mt-auto">
                                 <a class="btn btn-outline-secondary btn-sm" href="{% url 'combo_editar' combo.pk %}">Editar</a>
+                                <a class="btn btn-outline-danger btn-sm" href="{% url 'combo_eliminar' combo.pk %}">Eliminar</a>
                                 <form method="post" action="{% url 'combo_disponibilidad' combo.pk %}">
                                     {% csrf_token %}<button class="btn btn-outline-secondary btn-sm" type="submit">{% if combo.disponible %}Desactivar{% else %}Activar{% endif %}</button>
                                 </form>

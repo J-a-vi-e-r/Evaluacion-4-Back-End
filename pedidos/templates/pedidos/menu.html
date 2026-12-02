@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load moneda %}
 
-{% block title %}Menú | Restaurante{% endblock %}
+{% block title %}Menú{% endblock %}
 {% block content_width %}{% endblock %}
 {% block navbar %}{% include 'pedidos/partials/navbar_publica.html' %}{% endblock %}
 {% block main_classes %}container public-content flex-grow-1 d-flex justify-content-center pb-4 pb-md-5{% endblock %}
@@ -30,7 +30,8 @@
                 <div class="row g-3">
                     {% for combo in combos %}
                         <div class="col-12 col-md-6 col-xl-4">
-                            <article class="card bg-white border-0 rounded-4 shadow-sm h-100">
+                            <article class="card bg-white border-0 rounded-4 shadow-sm h-100 overflow-hidden">
+                                {% include 'pedidos/partials/foto_menu.html' with foto=combo.foto nombre=combo.nombre only %}
                                 <div class="card-body p-4">
                                     <span class="badge catalog-tag mb-3">Oferta de precio fijo</span>
                                     <h3 class="h5 text-break">{{ combo.nombre }}</h3>

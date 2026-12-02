@@ -1,5 +1,8 @@
 import uuid
+import warnings
+from datetime import date, timedelta
 
+from PIL import Image
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import PasswordChangeForm, UserCreationForm
@@ -7,7 +10,7 @@ from django.contrib.auth.models import Group
 from django.db import transaction
 from django.forms import inlineformset_factory
 
-from .models import Combo, ComboProducto, Pedido, Producto
+from .models import Combo, ComboProducto, HistorialPedido, Pedido, Producto
 
 
 class BootstrapFormMixin:
@@ -24,6 +27,12 @@ class BootstrapFormMixin:
 
 class PedidoForm(forms.Form):
     codigo = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
+    observaciones = forms.CharField(
+        label='Observaciones para Cocina (opcional)', required=False, max_length=250,
+        help_text='Máximo 250 caracteres.',
+        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3,
+                                    'aria-describedby': 'observaciones-ayuda'}),
+    )
 
     def __init__(self, *args, productos, combos, **kwargs):
         super().__init__(*args, **kwargs)
@@ -62,20 +71,91 @@ class AvancePedidoForm(forms.Form):
     ))
 
 
-class ProductoForm(BootstrapFormMixin, forms.ModelForm):
+class ResumenGerenciaForm(forms.Form):
+    fecha_minima = date.min + timedelta(days=6)
+    fecha = forms.DateField(required=False, input_formats=['%Y-%m-%d'])
+    mes = forms.DateField(required=False, input_formats=['%Y-%m'])
+
+    def __init__(self, *args, hoy, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.hoy = hoy
+
+    def clean(self):
+        datos = super().clean()
+        if hasattr(self.data, 'getlist') and any(len(self.data.getlist(nombre)) > 1 for nombre in self.fields):
+            raise forms.ValidationError('Indica una sola fecha y un solo mes.')
+        fecha = datos['fecha'] = datos.get('fecha') or self.hoy
+        mes = datos['mes'] = (datos.get('mes') or fecha).replace(day=1)
+        if fecha > self.hoy or fecha < self.fecha_minima:
+            self.add_error('fecha', 'La fecha debe permitir mostrar siete días y no puede ser futura.')
+        if mes > self.hoy.replace(day=1):
+            self.add_error('mes', 'No se puede explorar un mes futuro.')
+        return datos
+
+
+class HistorialFiltrosForm(BootstrapFormMixin, forms.Form):
+    pedido = forms.IntegerField(required=False, min_value=1, max_value=2**63 - 1,
+        label='Pedido exacto', widget=forms.NumberInput(attrs={'placeholder': 'Ej. 42'}),
+        error_messages={'invalid': 'Ingresa un número entero de pedido.'})
+    fecha = forms.DateField(required=False, label='Fecha de operación (Chile)', input_formats=['%Y-%m-%d'],
+        widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+        error_messages={'invalid': 'Ingresa una fecha válida (AAAA-MM-DD).'})
+    operacion = forms.ChoiceField(required=False, label='Tipo de operación',
+        choices=(('', 'Todas las operaciones'), *HistorialPedido.Operacion.choices))
+
+    def clean(self):
+        datos = super().clean()
+        if hasattr(self.data, 'getlist') and any(len(self.data.getlist(nombre)) > 1
+                for nombre in ('pedido', 'fecha', 'operacion', 'pagina')):
+            raise forms.ValidationError('Indica un solo valor para cada filtro y para la página.')
+        return datos
+
+
+class FotoCatalogoForm(BootstrapFormMixin, forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        foto = self.fields['foto']
+        foto.widget.clear_checkbox_label = 'Quitar foto'
+        foto.widget.attrs['accept'] = 'image/jpeg,image/png,image/webp'
+        foto.help_text = 'JPEG, PNG o WebP. Máximo 5 MB. Deja el campo vacío para conservar la foto actual.'
+
+    def clean_foto(self):
+        foto = self.cleaned_data.get('foto')
+        if not self.files.get('foto'):
+            return foto
+        if foto.size > 5 * 1024 * 1024:
+            raise forms.ValidationError('La foto no puede superar los 5 MB.')
+        extensiones = {'JPEG': 'jpg', 'PNG': 'png', 'WEBP': 'webp'}
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter('error', Image.DecompressionBombWarning)
+                with Image.open(foto) as imagen:
+                    formato = imagen.format
+                    if formato not in extensiones:
+                        raise forms.ValidationError('Usa una imagen JPEG, PNG o WebP.')
+                    imagen.load()
+        except (OSError, ValueError, SyntaxError, Image.DecompressionBombError, Image.DecompressionBombWarning):
+            raise forms.ValidationError('No se pudo leer la imagen. Elige otro archivo JPEG, PNG o WebP.')
+        finally:
+            foto.seek(0)
+        foto.name = uuid.uuid4().hex + '.' + extensiones[formato]
+        return foto
+
+
+class ProductoForm(FotoCatalogoForm):
     class Meta:
         model = Producto
-        fields = ('nombre', 'categoria', 'precio', 'disponible')
-        labels = {'precio': 'Precio (CLP)', 'categoria': 'Categoría'}
+        fields = ('nombre', 'categoria', 'precio', 'disponible', 'foto')
+        labels = {'precio': 'Precio (CLP)', 'categoria': 'Categoría', 'foto': 'Foto del producto (opcional)'}
         help_texts = {'precio': 'Pesos chilenos, sin decimales. Ejemplo: 3000.'}
         widgets = {'precio': forms.NumberInput(attrs={'min': 1, 'step': 1})}
 
 
-class ComboForm(BootstrapFormMixin, forms.ModelForm):
+class ComboForm(FotoCatalogoForm):
     class Meta:
         model = Combo
-        fields = ('nombre', 'precio', 'disponible')
-        labels = {'precio': 'Precio fijo del combo (CLP)'}
+        fields = ('nombre', 'precio', 'disponible', 'foto')
+        labels = {'precio': 'Precio fijo del combo (CLP)', 'foto': 'Foto del combo (opcional)'}
         help_texts = {'precio': 'Precio total de la oferta, en pesos enteros. Ejemplo: 3000.'}
         widgets = {'precio': forms.NumberInput(attrs={'min': 1, 'step': 1})}
 

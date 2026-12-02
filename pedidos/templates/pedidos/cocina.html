@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
+{% load static %}
 
-{% block title %}Panel de cocina | Restaurante{% endblock %}
+{% block title %}Panel de cocina{% endblock %}
 {% block content_width %}{% endblock %}
 
 {% block content %}
@@ -9,7 +10,7 @@
         <h1 class="h2 mb-0">Panel de cocina</h1>
     </header>
     {% for message in messages %}<div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
-    <div class="row g-4">
+    <div id="pedidos-vivos" class="row g-4">
         {% for seccion in secciones %}
             <div class="col-12 col-md-6">
                 <section class="card bg-white border-0 rounded-4 shadow-sm h-100" aria-labelledby="{{ seccion.id }}">
@@ -32,7 +33,10 @@
                                     <ul class="list-group list-group-flush">
                                         {% for producto in pedido.detalles.all %}
                                             <li class="list-group-item d-flex align-items-start justify-content-between gap-3 px-0 py-3">
-                                                <span class="text-break">{{ producto.nombre }}</span>
+                                                <div class="text-break">
+                                                    <span>{{ producto.nombre }}</span>
+                                                    {% if producto.composicion %}<p class="small text-body-secondary mt-1 mb-0">Por combo: {{ producto.composicion }}</p>{% endif %}
+                                                </div>
                                                 <span class="badge rounded-pill text-bg-light border flex-shrink-0" aria-label="Cantidad: {{ producto.cantidad }}">{{ producto.cantidad }}</span>
                                             </li>
                                         {% endfor %}
@@ -59,3 +63,4 @@
         {% endfor %}
     </div>
 {% endblock %}
+{% block scripts %}<script src="{% static 'pedidos/js/actualizar_pedidos.js' %}" defer></script>{% endblock %}

@@ -35,6 +35,10 @@
 .caja-boton:hover { background: #183b2c; }
 .caja-boton:disabled { opacity: .55; cursor: default; }
 .caja-resumen .caja-boton { width: 100%; }
+.caja-entregas { margin-top: 1.25rem; }
+.caja-entrega { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding-block: .75rem; border-bottom: 1px solid #e2e9e1; }
+.caja-entrega:last-child { border-bottom: 0; }
+.caja-entrega form { margin: 0; }
 .caja-enlace { color: #235738; font-size: .9rem; text-underline-offset: .2em; }
 .caja-page :focus-visible { outline: 3px solid #b46a14; outline-offset: 3px; }
 .caja-error { color: #a12424; font-size: .9rem; margin-block: .5rem; }
@@ -55,6 +59,9 @@
     .caja-panel { padding: 1.1rem; }
     .caja-tabla { font-size: .8rem; }
     .caja-tabla th, .caja-tabla td { padding: .7rem .25rem; }
+}
+@media (max-width: 575.98px) {
+    .caja-entrega form, .caja-entrega .caja-boton { width: 100%; }
 }
 @media print {
     body > nav, body > a, .caja-acciones { display: none !important; }

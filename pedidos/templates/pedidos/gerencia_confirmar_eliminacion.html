@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Eliminar {{ tipo }} | Gerencia{% endblock %}
+{% block content_width %}management-form-container{% endblock %}
+{% block main_classes %}container flex-grow-1 d-flex justify-content-center align-items-start py-4 py-md-5{% endblock %}
+{% block content %}
+<section class="catalog-theme card bg-white border-0 rounded-4 shadow-sm" aria-labelledby="page-title">
+    <div class="card-body p-4 p-md-5">
+        <h1 id="page-title" class="h3 mb-4">Eliminar {{ tipo }}</h1>
+        <p>¿Quieres eliminar «<strong class="text-break">{{ articulo.nombre }}</strong>»?</p>
+        {% if tipo == 'producto' %}
+            <p class="text-body-secondary">Se conservarán los pedidos, sus detalles y el historial, con los nombres, cantidades y precios guardados al cobrar.</p>
+            <p class="text-body-secondary">Si el producto forma parte de un combo, primero debes editar ese combo para retirarlo. Puedes usar Desactivar en el catálogo como alternativa reversible.</p>
+        {% else %}
+            <p class="text-body-secondary">Se conservarán los pedidos, sus detalles y el historial, incluidos el nombre, la cantidad, el precio y la composición guardados al cobrar.</p>
+            <p class="text-body-secondary">Los productos incluidos en este combo se conservarán. Puedes usar Desactivar en el catálogo como alternativa reversible.</p>
+        {% endif %}
+        <form method="post" class="border-top mt-4 pt-4 d-flex flex-wrap gap-2">
+            {% csrf_token %}
+            <button class="btn btn-danger" type="submit">Eliminar {{ tipo }}</button>
+            <a class="btn btn-outline-secondary" href="{{ cancelar_url }}">Cancelar</a>
+        </form>
+    </div>
+</section>
+{% endblock %}

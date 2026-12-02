@@ -1,0 +1,46 @@
+.gerencia-resumen { color: #21332b; margin-bottom: 2.5rem; }
+.resumen-encabezado { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+.resumen-cifras { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; margin-bottom: 1.25rem; }
+.resumen-panel { padding: 1.5rem; border: 1px solid #d6dfd5; min-width: 0; }
+.resumen-valor { font-size: clamp(1.8rem, 3.5vw, 2.75rem); font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2; overflow-wrap: anywhere; }
+.resumen-analisis { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 1.25rem; align-items: stretch; }
+.calendario-mes { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .75rem; }
+.calendario-flecha { display: grid; place-items: center; width: 44px; min-height: 44px; flex-shrink: 0; border: 1px solid #d6dfd5; border-radius: .65rem; background: #fff; color: var(--catalog-accent-dark); font-size: 1.5rem; text-decoration: none; }
+.calendario-flecha[aria-disabled] { color: #a1aaa5; background: #f6f8f6; }
+.resumen-calendario { width: 100%; table-layout: fixed; text-align: center; font-size: .875rem; }
+.resumen-calendario th { padding-block: .4rem; color: #617267; font-weight: 500; }
+.resumen-calendario abbr { text-decoration: none; }
+.resumen-calendario td { height: 44px; padding: 1px; }
+.resumen-calendario a, .calendario-deshabilitado { display: grid; place-items: center; min-height: 42px; border-radius: .6rem; text-decoration: none; }
+.resumen-calendario a { color: #21332b; border: 2px solid transparent; }
+.resumen-calendario a:hover, a.calendario-flecha:hover { background: #e6f4ef; color: var(--catalog-accent-dark); }
+.resumen-calendario a[aria-current="date"] { color: #fff; background: var(--catalog-accent); border-color: var(--catalog-accent-dark); font-weight: 700; }
+.calendario-deshabilitado { color: #98a29c; }
+.calendario-seleccion { font-size: .8rem; line-height: 1.6; padding-top: .75rem; border-top: 1px solid #e2e9e1; margin-top: .75rem; }
+.calendario-seleccion a { color: var(--catalog-accent-dark); text-underline-offset: .15rem; }
+.resumen-grafico { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .75rem; padding: 0; margin: 0; list-style: none; }
+.grafico-dia { display: grid; grid-template-areas: "importe" "barra" "fecha"; grid-template-rows: 2.5rem 180px minmax(3rem, auto); gap: .5rem; text-align: center; min-width: 0; }
+.grafico-importe { grid-area: importe; align-self: end; font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.grafico-pista { grid-area: barra; display: flex; justify-content: center; align-items: flex-end; height: 180px; border-bottom: 1px solid #d6dfd5; }
+.grafico-barra { display: block; height: var(--valor); min-height: 2px; width: 100%; max-width: 44px; border-radius: .5rem .5rem 0 0; background: #b5cfc7; }
+.grafico-cero .grafico-barra { background: #d6dfd5; }
+.grafico-seleccionado .grafico-barra { background: var(--catalog-accent); outline: 2px solid var(--catalog-accent-dark); outline-offset: 2px; }
+.grafico-fecha { grid-area: fecha; font-size: .8rem; }
+.grafico-fecha small { display: block; font-size: .7rem; font-weight: 600; margin-top: .25rem; }
+.gerencia-resumen a:focus-visible { outline: 3px solid #b46a14; outline-offset: 2px; }
+@media (max-width: 991.98px) {
+    .resumen-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .resumen-analisis { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 575.98px) {
+    .resumen-cifras { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+    .resumen-panel { padding: 1rem; }
+    .resumen-valor { font-size: 2rem; }
+    .resumen-grafico { grid-template-columns: minmax(0, 1fr); gap: .9rem; }
+    .grafico-dia { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "fecha importe" "barra barra"; grid-template-rows: auto auto; gap: .35rem .75rem; }
+    .grafico-fecha { text-align: left; }
+    .grafico-fecha small { display: inline; margin: 0 0 0 .5rem; }
+    .grafico-importe { text-align: right; align-self: center; }
+    .grafico-pista { display: block; height: 9px; border: 0; }
+    .grafico-barra { width: var(--valor); max-width: none; min-width: 2px; height: 100%; min-height: 0; border-radius: 5px; }
+}

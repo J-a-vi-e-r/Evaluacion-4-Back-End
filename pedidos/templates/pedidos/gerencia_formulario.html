@@ -10,10 +10,19 @@
     <div class="card-body p-4 p-md-5">
         <p class="card-kicker catalog-accent mb-2">Gerencia</p>
         <h1 id="page-title" class="h3 mb-4">{{ titulo }}</h1>
-        <form method="post">
+        <form method="post" enctype="multipart/form-data">
             {% csrf_token %}
             {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-            {% for field in form %}{% include 'pedidos/partials/campo_formulario.html' %}{% endfor %}
+            {% for field in form %}
+                {% include 'pedidos/partials/campo_formulario.html' %}
+                {% if field.name == 'foto' %}
+                    <div id="foto-preview" class="producto-foto foto-preview mb-4" data-foto-actual="{{ foto_actual }}">
+                        <img {% if foto_actual %}src="{{ foto_actual }}"{% else %}hidden{% endif %} alt="Vista previa de la foto">
+                        <span {% if foto_actual %}hidden{% endif %}>Sin foto</span>
+                    </div>
+                    <p class="small text-body-secondary">Vista previa antes de guardar. Si hay errores, vuelve a seleccionar el archivo.</p>
+                {% endif %}
+            {% endfor %}
             {% if detalles %}
                 <fieldset class="border-top mt-4 pt-4">
                     <legend class="h5">Productos incluidos</legend>
@@ -33,4 +42,5 @@
     </div>
 </section>
 {% if detalles %}<script src="{% static 'pedidos/js/combos.js' %}" defer></script>{% endif %}
+{% if form.foto %}<script src="{% static 'pedidos/js/foto_producto.js' %}" defer></script>{% endif %}
 {% endblock %}

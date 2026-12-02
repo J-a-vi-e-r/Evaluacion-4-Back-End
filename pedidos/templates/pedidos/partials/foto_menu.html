@@ -1,0 +1,7 @@
+<div class="producto-foto">
+    {% if foto %}
+        <img src="{{ foto.url }}" alt="{{ nombre }}" loading="lazy" decoding="async">
+    {% else %}
+        <span>Sin foto</span>
+    {% endif %}
+</div>

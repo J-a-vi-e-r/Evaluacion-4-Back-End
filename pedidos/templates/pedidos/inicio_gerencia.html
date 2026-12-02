@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Inicio | Gerencia{% endblock %}
+{% block content_width %}{% endblock %}
+{% block main_classes %}container flex-grow-1 py-4 py-md-5{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'pedidos/css/gerencia.css' %}">{% endblock %}
+
+{% block content %}
+<div class="catalog-theme">
+    {% include 'pedidos/partials/resumen_gerencia.html' %}
+</div>
+{% endblock %}

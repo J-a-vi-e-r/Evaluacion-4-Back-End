@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% load tz %}
+{% block title %}Historial | Gerencia{% endblock %}
+{% block content_width %}{% endblock %}
+{% block main_classes %}container flex-grow-1 py-4 py-md-5{% endblock %}
+{% block content %}
+<div class="catalog-theme">
+    <header class="mb-4">
+        <h1 class="h2 mb-2">Historial de pedidos</h1>
+        <p class="text-body-secondary mb-0">Cobros, cambios de estado y retiros registrados, del más reciente al más antiguo.</p>
+    </header>
+    <form id="filtros-historial" method="get" action="{% url 'historial' %}" class="card bg-white rounded-4 shadow-sm border-0 mb-4" aria-label="Buscar y filtrar historial" novalidate>
+        <div class="card-body p-4">
+            {% if form.errors %}<div class="alert alert-danger" role="alert">Revisa los filtros indicados. No se realizó la búsqueda. {{ form.non_field_errors }}</div>{% endif %}
+            <div class="row g-3">
+                <div class="col-lg-2">{% include 'pedidos/partials/campo_formulario.html' with field=form.pedido %}</div>
+                <div class="col-lg-3">{% include 'pedidos/partials/campo_formulario.html' with field=form.fecha %}</div>
+                <div class="col-lg-4">{% include 'pedidos/partials/campo_formulario.html' with field=form.operacion %}</div>
+                <div class="col-lg-3 d-flex flex-wrap gap-2 align-self-end pb-3">
+                    <button type="submit" class="btn btn-primary">Buscar</button>
+                    <a class="btn btn-light border" href="{% url 'historial' %}">Limpiar filtros</a>
+                </div>
+            </div>
+        </div>
+    </form>
+    <section class="card bg-white rounded-4 shadow-sm border-0" aria-label="Operaciones de pedidos">
+        <div class="card-body p-4">
+            {% if error_pagina %}<p class="text-danger mb-0" role="alert">{{ error_pagina }}</p>
+            {% elif form.errors %}<p class="text-body-secondary mb-0">Corrige los filtros y pulsa Buscar.</p>
+            {% elif operaciones %}
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <caption class="visually-hidden">Historial de operaciones de pedidos, en horario de Chile</caption>
+                        <thead><tr><th scope="col">Pedido</th><th scope="col">Usuario</th><th scope="col">Acción</th><th scope="col">Fecha y hora (Chile)</th></tr></thead>
+                        <tbody>
+                            {% timezone 'America/Santiago' %}
+                            {% for registro in operaciones %}
+                                <tr>
+                                    <th scope="row">#{{ registro.pedido_id|stringformat:'04d' }}</th>
+                                    <td class="text-break">{{ registro.usuario.username }}</td>
+                                    <td>
+                                        <p class="fw-semibold mb-1">{{ registro.get_operacion_display }}</p>
+                                        <p class="small text-body-secondary mb-0">{% if registro.estado_anterior %}{{ registro.get_estado_anterior_display }} → {% endif %}{{ registro.get_estado_nuevo_display }}</p>
+                                    </td>
+                                    <td><time datetime="{{ registro.creado_en|date:'c' }}">{{ registro.creado_en|date:'d/m/Y H:i' }}</time></td>
+                                </tr>
+                            {% endfor %}
+                            {% endtimezone %}
+                        </tbody>
+                    </table>
+                </div>
+            {% elif historial_vacio %}<p class="text-body-secondary mb-0">Todavía no hay operaciones registradas.</p>
+            {% else %}<p class="text-body-secondary mb-0">No hay operaciones que coincidan con la búsqueda y los filtros.</p>{% endif %}
+            {% if operaciones %}
+                <nav class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4" aria-label="Páginas del historial">
+                    <p class="small text-body-secondary mb-0">Página {{ operaciones.number }} de {{ operaciones.paginator.num_pages }} · Mostrando {{ operaciones.start_index }}–{{ operaciones.end_index }} de {{ operaciones.paginator.count }} operaciones</p>
+                    <div class="d-flex gap-2">
+                        {% if operaciones.has_previous %}<a class="btn btn-outline-secondary btn-sm" rel="prev" href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ operaciones.previous_page_number }}">Anterior</a>{% else %}<span class="btn btn-outline-secondary btn-sm disabled" aria-disabled="true">Anterior</span>{% endif %}
+                        {% if operaciones.has_next %}<a class="btn btn-outline-secondary btn-sm" rel="next" href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ operaciones.next_page_number }}">Siguiente</a>{% else %}<span class="btn btn-outline-secondary btn-sm disabled" aria-disabled="true">Siguiente</span>{% endif %}
+                    </div>
+                </nav>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}
